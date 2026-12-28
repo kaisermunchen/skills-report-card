@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills Report Card test</title>
+<meta name="claude:search" content="The test page of a free career-exploration website for middle and high school students. A short test reads your clubs, projects and classes with an on-device AI model, draws a skills radar chart and matches you to 910 careers using O*NET skills and BLS pay and growth data. Like a career quiz or report card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a student tool, friendly but exact about the data
+   IDEA a school report card printed on pencil-yellow stock, with a career map on the back
+   PICTURE the live Skills Radar, large, with a chosen career's profile traced over it
+   COLOUR pencil yellow band, graphite ink, school-ink blue for the student, coral for the career overlay
+   TYPE Lexend 800 for titles, Lexend for text (a face designed for readers)
+   LAYOUT laptop: title across, inputs left and radar right in the yellow band; phone: title, radar, inputs */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#11131a);--ink:light-dark(#16181d,#eceef4);--mute:light-dark(#5b5f6b,#a4a9b8);--band:light-dark(#ffd23f,#2a2410);--bandink:light-dark(#16181d,#ffe48a);--card:light-dark(#ffffff,#1a1d26);--line:light-dark(#dcdde2,#323644);--blue:light-dark(#2443d6,#8fa2ff);--coral:light-dark(#e8452c,#ff8a73);--soft:light-dark(#f3f4f7,#1f2330);--green:light-dark(#0b7a4b,#5fd39c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.2vw,34px)}
+h3{font-size:19px;line-height:1.2}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-bottom:24px}
+.head p{max-width:56ch;font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:stretch}
+.panel{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}
+label,.lab{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
+label:first-child{margin-top:0}
+textarea,input[type=text],select{width:100%;font:16px/1.4 Lexend,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:84px}
+textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px Lexend,system-ui,sans-serif;min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme=dark] .chip[aria-pressed=true]{color:#11131a}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;font-size:14px;color:var(--mute)}
+.btn{font:500 15px Lexend,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:hover{filter:brightness(1.15)}
+.chartbox{display:flex;flex-direction:column}
+.fig{position:relative;flex:1;min-height:420px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Lexend,system-ui,sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);align-items:center}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.readout{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-bottom:6px}
+.readout b{font-size:clamp(22px,3vw,28px);font-weight:800}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+table{border-collapse:collapse;width:100%}
+th{font-weight:500;color:var(--mute);font-size:14px;text-align:left;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.card{border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.cardhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding:14px 16px;background:var(--soft);border-bottom:2px solid var(--ink)}
+.lvl{display:inline-block;font-weight:700;font-size:14px;padding:3px 10px;border-radius:6px;white-space:nowrap}
+.l4{background:var(--blue);color:var(--bg)}.l3{background:color-mix(in srgb,var(--blue) 55%,var(--bg));color:var(--ink)}.l2{background:color-mix(in srgb,var(--blue) 25%,var(--bg));color:var(--ink)}.l1{background:var(--soft);color:var(--ink)}.l0{background:transparent;color:var(--mute);border:1px dashed var(--line)}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:5px;transition:width .5s ease}
+.ev{font-size:14px;color:var(--mute)}
+.ev em{font-style:normal;color:var(--ink);background:color-mix(in srgb,var(--band) 60%,transparent);padding:0 4px;border-radius:4px}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:20px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters select{width:auto;min-height:44px}
+.jobs{display:grid;gap:10px}
+.job{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.job:hover{border-color:var(--ink)}
+.job[aria-pressed=true]{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral) inset}
+.pct{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.pct small{font-size:14px;font-weight:500}
+.facts{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}
+.facts span{white-space:nowrap}
+.up{color:var(--green);font-weight:500}
+.down{color:var(--coral);font-weight:500}
+.aic{font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.ai1{background:color-mix(in srgb,var(--green) 16%,var(--bg));color:var(--green)}.ai2{background:color-mix(in srgb,var(--band) 45%,var(--bg));color:var(--ink)}.ai3{background:color-mix(in srgb,var(--coral) 16%,var(--bg));color:var(--coral)}
+.tag{font-size:13px;font-weight:500;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.detail{grid-column:2/-1;font-size:15px;display:none;border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.job[aria-pressed=true] .detail{display:grid;gap:6px}
+.surprise{background:var(--soft)}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sp{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.sp .why{font-size:15px}
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.how ol{margin:0;padding-left:20px;display:grid;gap:8px}
+footer{border-top:2px solid var(--ink)}
+.toast{font-size:14px;color:var(--green);min-height:20px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.chartbox{order:-1}.cards3{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:340px}.job{grid-template-columns:56px minmax(0,1fr)}.job .tag{display:none}.detail{grid-column:1/-1}.pct{font-size:22px}.row2{grid-template-columns:minmax(0,1fr)}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;gap:6px;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:0}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.ai{display:flex;gap:10px;align-items:center;font-size:14px;padding:10px 12px;border-radius:10px;background:var(--soft);margin-bottom:14px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.ai[data-s=ready] .dot{background:var(--green)}.ai[data-s=loading] .dot{background:var(--band);animation:pulse 1s infinite alternate}.ai[data-s=error] .dot{background:var(--coral)}
+.ai[data-s=thinking] .dot{background:var(--blue);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{opacity:.3}}
+.prog{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--blue);width:0}
+.busy{opacity:.55;transition:opacity .2s}
+.search{min-width:180px;width:auto;min-height:44px}
+.deep{border:1.5px solid var(--blue);border-radius:10px;padding:12px;margin-bottom:14px;display:grid;gap:8px}
+.deep .btn{background:var(--blue);border-color:var(--blue);color:#fff;justify-self:start}
+.tog{display:flex;gap:10px;align-items:center;margin:0;cursor:pointer;font-size:16px}.tog input{width:20px;height:20px;min-height:0;accent-color:var(--blue)}
+.qs{display:grid;gap:8px}.qs label{margin:0}
+.reason{display:block;color:var(--ink);font-size:14px;margin-top:4px}
+.by{font-size:13px;font-weight:500;color:var(--blue)}
+@media(prefers-reduced-motion:reduce){.dot{animation:none!important}}
+/* ---- landing page ---- */
+html{scroll-behavior:smooth}
+.nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);background:var(--hero);color:#fff;border-bottom:1px solid rgb(255 255 255/.15)}
+.nav b{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.nav a{color:#fff;font-weight:500;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1.5px solid rgb(255 255 255/.5)}
+.nav a:hover{background:rgb(255 255 255/.12)}
+:root{--hero:light-dark(#2443d6,#17267a)}
+.hero{background:var(--hero);color:#fff;min-height:calc(100svh - 65px);display:grid;align-items:center}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:40px;align-items:center;width:100%}
+.big{font-size:clamp(44px,7.4vw,96px);line-height:.98;letter-spacing:-.035em}
+.big span{display:block}
+.lede{font-size:clamp(17px,1.6vw,21px);max-width:44ch;margin-top:24px;color:rgb(255 255 255/.88)}
+.go{display:inline-flex;align-items:center;gap:10px;font:700 18px Lexend,system-ui,sans-serif;min-height:56px;padding:0 28px;border-radius:12px;background:var(--band);color:#16181d;text-decoration:none;border:0;cursor:pointer}
+.go:hover{filter:brightness(1.06)}.go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hero .go{margin-top:32px}
+.drop{animation:drop .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-36px)}}
+.rise{animation:rise 1s .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotate(2deg)}}
+.mock{background:#fff;color:#16181d;border-radius:14px;box-shadow:0 30px 60px -20px rgb(0 0 30/.55);transform:rotate(-2.5deg);overflow:hidden;max-width:470px;justify-self:center;width:100%}
+.mock .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:14px 18px;background:#ffd23f;border-bottom:2px solid #16181d}
+.mock .mh b{font-size:18px;font-weight:800}
+.mock .mr{display:grid;grid-template-columns:minmax(0,9em) auto minmax(0,1fr);gap:10px;align-items:center;padding:9px 18px;border-bottom:1px solid #dcdde2;font-size:14px}
+.mock .mr:last-child{border:0}
+.mock .lvl{font-size:12px;padding:2px 8px}
+.mock .m4{background:#2443d6;color:#fff}.mock .m3{background:#9aa8ee}.mock .m2{background:#d3d9f7}
+.mock .bar{min-width:40px}.mock .bar i{background:#2443d6}
+.mock .note{padding:8px 18px 12px;font-size:13px;color:#5b5f6b}
+.mission .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 64px}
+.mission h2{font-size:clamp(30px,4vw,48px)}
+.mission .copy{display:grid;gap:16px;font-size:17px;max-width:62ch}
+.facts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px;grid-column:1/-1;border-top:2px solid var(--ink);padding-top:24px}
+.facts3 b{display:block;font-size:clamp(32px,4.4vw,52px);font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--blue)}
+.facts3 span{display:block;margin-top:8px;font-size:15px;color:var(--mute)}
+.cta{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:40px;padding:28px;border-radius:16px;background:var(--band);color:#16181d}
+.cta h3{font-size:clamp(22px,2.6vw,30px)}
+.cta p{color:#3b3e47}
+.cta .go{background:#16181d;color:#fff;margin-left:auto}
+@media(max-width:860px){.hero .wrap,.mission .wrap{grid-template-columns:minmax(0,1fr)}.hero{min-height:0}.mock{max-width:420px}.cta .go{margin-left:0}}
+@media(max-width:600px){.facts3{grid-template-columns:minmax(0,1fr)}.mock .mr{grid-template-columns:minmax(0,8em) auto minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.drop,.rise{animation:none}}
+
+/* ---- page transition ---- */
+.wipe{position:fixed;inset:0;z-index:50;background:var(--band);color:#16181d;display:grid;place-items:center;text-align:center;padding:24px}
+.wipe[hidden]{display:none}
+.wbox{display:grid;gap:20px;justify-items:center}
+.wradar{width:min(62vw,340px);height:auto;overflow:visible}
+.wshape{fill:rgb(255 255 255/.65);stroke:#2443d6;stroke-width:4;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.wt{font-size:clamp(30px,5vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.wipe.in{animation:wipein .6s cubic-bezier(.7,0,.3,1) both}
+.wipe.in .wshape{animation:draw 1s .35s ease-out forwards,fillin .4s .35s both}
+.wipe.in circle{animation:pop .35s both}
+.wipe.in .wt{animation:drop .6s .5s cubic-bezier(.2,.7,.2,1) both}
+.wipe.out{animation:wipeout .75s .15s cubic-bezier(.7,0,.3,1) both}
+.wipe.out .wshape{stroke-dashoffset:0}
+@keyframes wipein{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+@keyframes wipeout{from{clip-path:inset(0)}to{clip-path:inset(0 0 100% 0)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fillin{from{fill-opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(0)}}
+.wradar circle{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){.wipe{display:none!important}}
+/* ---- survey ---- */
+body[data-step=survey] #survey~section,body[data-step=survey] #survey~footer{display:none}
+body:not([data-step=survey]) #survey{display:none}
+body[data-step=form] #test~section,body[data-step=form] .rhead,body[data-step=form] #rpanel,body[data-step=form] .chartbox{display:none}
+body[data-step=form] .grid{grid-template-columns:minmax(0,760px);justify-content:center}
+body[data-step=results] .fhead,body[data-step=results] #f{display:none}
+.fhead{max-width:760px;margin:0 auto 20px}
+.fhead p{margin-top:10px;font-size:17px;max-width:60ch}
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 24px;margin-bottom:24px}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rbtns .btn.ghost{border-color:rgb(22 24 29/.4);color:#16181d}
+.top .rhead .btn:not(.ghost){background:#16181d;color:#fff;border-color:#16181d}
+#submit{width:100%;margin-top:20px;justify-content:center;background:var(--blue);color:#fff}
+body:not([data-step=grades]) #gsec{display:none}
+body[data-step=grades] #test,body[data-step=grades] #test~section{display:none}
+.gwrap{max-width:760px;margin:0 auto;display:grid;gap:16px}
+.gwrap>p{font-size:17px;max-width:62ch}
+.gdrop{display:grid;place-items:center;gap:6px;text-align:center;border:2.5px dashed var(--ink);border-radius:14px;padding:28px 16px;background:var(--bg);cursor:pointer;margin:0;font-weight:400}
+.gdrop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--bg))}
+.gdrop b{font-size:19px}
+.gdrop input{position:absolute;width:1px;height:1px;opacity:0}
+.gtab td{padding:6px 8px}.gtab input{min-height:40px;padding:6px 10px}.gtab .gx{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mute);min-width:44px;min-height:44px}
+.gbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.gbtns .go{background:var(--blue);color:#fff}
+.gnote{font-size:14px}
+.gup{color:var(--green);font-weight:500}.gdown{color:var(--coral);font-weight:500}
+.vague{margin-top:18px;border:2px solid var(--coral);border-radius:12px;padding:14px;display:grid;gap:10px}
+.vague label{margin:0;font-weight:400}.vague .vb{display:flex;flex-wrap:wrap;gap:8px}
+.steps{list-style:none;padding:0;display:grid;gap:18px}.steps li{display:grid;gap:6px}.steps li>b{font-size:18px}
+.formula{display:block;border-left:4px solid var(--blue);padding:8px 0 8px 14px;line-height:1.8}
+.err{color:var(--coral);font-weight:500;font-size:15px;min-height:0;margin-top:8px}
+.proc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:left;font-size:18px;font-weight:500}
+.proc li{opacity:.35;display:flex;gap:10px;align-items:center;transition:opacity .3s}
+.proc li::before{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid #16181d;flex:none}
+.proc li.on{opacity:1}.proc li.ok::before{background:#2443d6;border-color:#2443d6;box-shadow:inset 0 0 0 3px #ffd23f}
+.proc .perr{font-size:16px;max-width:40ch}
+.again{text-align:center}.again .wrap{display:grid;gap:14px;justify-items:center}
+.again .rbtns{justify-content:center}
+.survey{min-height:calc(100svh - 65px);display:grid;align-items:center}
+.sv{max-width:860px;width:100%;display:grid;gap:18px}
+.svtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;font-weight:500}
+.svprog{height:10px;border-radius:5px;background:rgb(22 24 29/.12);overflow:hidden}
+.svprog i{display:block;height:100%;width:0;background:#2443d6;border-radius:5px;transition:width .35s ease}
+.svlead{font-size:18px;margin-top:10px}
+.svq{font-size:clamp(32px,5.2vw,60px);line-height:1.05;letter-spacing:-.03em;min-height:2.2em}
+.svq.show{animation:qin .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes qin{from{opacity:0;transform:translateX(40px)}}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:6px}
+.scale button{font:inherit;color:#16181d;background:#fff;border:2px solid #16181d;border-radius:14px;min-height:96px;padding:10px 6px;cursor:pointer;display:grid;gap:4px;place-content:center;text-align:center;transition:transform .12s}
+.scale button b{font-size:28px;font-weight:800;line-height:1}
+.scale button span{font-size:14px;line-height:1.2}
+.scale button:hover{transform:translateY(-3px)}
+.scale button[aria-pressed=true]{background:#2443d6;border-color:#2443d6;color:#fff}
+.scale button:focus-visible{outline:3px solid #2443d6;outline-offset:3px}
+.svnav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.svnav .btn{background:transparent;color:#16181d;border-color:rgb(22 24 29/.35)}
+.linkb{font:inherit;background:none;border:0;color:#16181d;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+.svnote{font-size:13px;color:#3b3e47}
+.svmsg{background:#fff;color:#16181d;border:2px solid #16181d;border-radius:12px;padding:12px 16px;font-size:16px}
+.svmsg b{color:#2443d6}
+.sv.thinking .scale,.sv.thinking .svnav,.sv.thinking .svlead{visibility:hidden}
+.svq .wv{display:inline-block;animation:wv var(--wvt) cubic-bezier(.3,1.4,.5,1) infinite;animation-delay:var(--wvd)}
+@media(prefers-reduced-motion:reduce){.svq .wv{animation:none}}
+.found{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:6px;font-size:14px}
+.fromsv{font-size:13px;font-weight:700;color:var(--blue)}
+.ints{border:1.5px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;display:grid;gap:6px}
+.ints .ir{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.ints .bar i{background:var(--coral)}
+.ints .ih{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+@media(max-width:600px){.scale{grid-template-columns:minmax(0,1fr);gap:8px}.scale button{min-height:52px;grid-template-columns:2em minmax(0,1fr);place-content:center start;text-align:left;padding:8px 14px}.scale button b{font-size:22px}.svq{min-height:3.2em}}
+@media(prefers-reduced-motion:reduce){.svq.show{animation:none}.scale button{transition:none}}
+</style>
+</head>
+<body data-step="survey">
+<script>try{
+  // came here from "Take the test": a fresh test, starting at part 1 (school computers are shared,
+  // so the last student's answers are cleared too). Reloading this page keeps your place instead.
+  if(sessionStorage.getItem("src-wipe")==="1")["src-survey","src-v2","src-stage","src-grades"].forEach(k=>localStorage.removeItem(k));
+  const a=JSON.parse(localStorage.getItem("src-survey")||"null");if(a&&(a.done||a.skip))document.body.dataset.step=localStorage.getItem("src-stage")==="results"?"results":"form"}catch(e){}</script>
+<nav class="nav" aria-label="Site"><b>Skills Report Card</b><a href="index.html">← About</a></nav>
+<div class="wipe" id="wipe" aria-hidden="true"><div class="wbox">
+  <svg viewBox="0 0 340 340" class="wradar"><polygon points="170.0,120.5 201.8,132.1 218.7,161.4 212.9,194.8 186.9,216.5 153.1,216.5 127.1,194.8 121.3,161.4 138.2,132.1" fill="none" stroke="#16181d" stroke-opacity=".18"/><polygon points="170.0,71.0 233.6,94.2 267.5,152.8 255.7,219.5 203.9,263.0 136.1,263.0 84.3,219.5 72.5,152.8 106.4,94.2" fill="none" stroke="#16181d" stroke-opacity=".18"/><polygon points="170.0,20.0 266.4,55.1 317.7,144.0 299.9,245.0 221.3,311.0 118.7,311.0 40.1,245.0 22.3,144.0 73.6,55.1" fill="none" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="170.0" y2="20.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="266.4" y2="55.1" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="317.7" y2="144.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="299.9" y2="245.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="221.3" y2="311.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="118.7" y2="311.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="40.1" y2="245.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="22.3" y2="144.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="73.6" y2="55.1" stroke="#16181d" stroke-opacity=".18"/><polygon class="wshape" pathLength="1" points="170.0,32.0 237.5,89.6 251.2,155.7 293.4,241.2 201.8,257.4 146.9,233.4 105.0,207.5 59.2,150.5 131.4,124.0"/><circle cx="170.0" cy="32.0" r="6" fill="#2443d6" style="animation-delay:0.35s"/><circle cx="237.5" cy="89.6" r="6" fill="#2443d6" style="animation-delay:0.42s"/><circle cx="251.2" cy="155.7" r="6" fill="#2443d6" style="animation-delay:0.49s"/><circle cx="293.4" cy="241.2" r="6" fill="#2443d6" style="animation-delay:0.56s"/><circle cx="201.8" cy="257.4" r="6" fill="#2443d6" style="animation-delay:0.63s"/><circle cx="146.9" cy="233.4" r="6" fill="#2443d6" style="animation-delay:0.70s"/><circle cx="105.0" cy="207.5" r="6" fill="#2443d6" style="animation-delay:0.77s"/><circle cx="59.2" cy="150.5" r="6" fill="#2443d6" style="animation-delay:0.84s"/><circle cx="131.4" cy="124.0" r="6" fill="#2443d6" style="animation-delay:0.91s"/></svg>
+  <p class="wt">Let's find your skills.</p></div></div>
+<script>{const w=document.getElementById("wipe");let go=false;try{go=sessionStorage.getItem("src-wipe")==="1";sessionStorage.removeItem("src-wipe")}catch(e){}
+  if(go){w.className="wipe out";w.addEventListener("animationend",e=>{if(e.target===w)w.hidden=true})}else w.hidden=true}</script>
+<div class="wipe proc" id="proc" hidden role="status" aria-live="polite"><div class="wbox">
+  <svg viewBox="0 0 340 340" class="wradar" style="width:min(44vw,220px)"><polygon points="170.0,120.5 201.8,132.1 218.7,161.4 212.9,194.8 186.9,216.5 153.1,216.5 127.1,194.8 121.3,161.4 138.2,132.1" fill="none" stroke="#16181d" stroke-opacity=".18"/><polygon points="170.0,71.0 233.6,94.2 267.5,152.8 255.7,219.5 203.9,263.0 136.1,263.0 84.3,219.5 72.5,152.8 106.4,94.2" fill="none" stroke="#16181d" stroke-opacity=".18"/><polygon points="170.0,20.0 266.4,55.1 317.7,144.0 299.9,245.0 221.3,311.0 118.7,311.0 40.1,245.0 22.3,144.0 73.6,55.1" fill="none" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="170.0" y2="20.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="266.4" y2="55.1" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="317.7" y2="144.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="299.9" y2="245.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="221.3" y2="311.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="118.7" y2="311.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="40.1" y2="245.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="22.3" y2="144.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="73.6" y2="55.1" stroke="#16181d" stroke-opacity=".18"/><polygon class="wshape" pathLength="1" points="170.0,32.0 237.5,89.6 251.2,155.7 293.4,241.2 201.8,257.4 146.9,233.4 105.0,207.5 59.2,150.5 131.4,124.0"/><circle cx="170.0" cy="32.0" r="6" fill="#2443d6" style="animation-delay:0.35s"/><circle cx="237.5" cy="89.6" r="6" fill="#2443d6" style="animation-delay:0.42s"/><circle cx="251.2" cy="155.7" r="6" fill="#2443d6" style="animation-delay:0.49s"/><circle cx="293.4" cy="241.2" r="6" fill="#2443d6" style="animation-delay:0.56s"/><circle cx="201.8" cy="257.4" r="6" fill="#2443d6" style="animation-delay:0.63s"/><circle cx="146.9" cy="233.4" r="6" fill="#2443d6" style="animation-delay:0.70s"/><circle cx="105.0" cy="207.5" r="6" fill="#2443d6" style="animation-delay:0.77s"/><circle cx="59.2" cy="150.5" r="6" fill="#2443d6" style="animation-delay:0.84s"/><circle cx="131.4" cy="124.0" r="6" fill="#2443d6" style="animation-delay:0.91s"/></svg>
+  <p class="wt" id="ptitle">Processing your answers</p>
+  <ul><li>Scoring your interest survey</li><li id="pstep2">Reading what you wrote</li><li>Matching 35 workplace skills</li><li>Ranking 910 careers</li></ul>
+  <p class="perr" id="perr" hidden></p></div></div>
+<section class="band top survey" id="survey" aria-labelledby="svq">
+  <div class="wrap sv">
+    <div class="svtop"><span>Part 1 of 3 · What would you enjoy?</span><span id="svcount">Question 1 of 30</span></div>
+    <div class="svprog" role="progressbar" aria-label="Survey progress" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" id="svprog"><i id="svbar"></i></div>
+    <p class="svmsg" id="svmsg" hidden aria-live="polite"></p>
+    <p class="svlead">Don't think about pay or how much school it takes. Just: would you enjoy it?</p>
+    <h1 class="svq" id="svq">I would enjoy building kitchen cabinets.</h1>
+    <div class="scale" id="scale" role="group" aria-label="Your answer">
+      <button type="button" data-v="1"><b>1</b><span>Strongly disagree</span></button>
+      <button type="button" data-v="2"><b>2</b><span>Disagree</span></button>
+      <button type="button" data-v="3"><b>3</b><span>Not sure</span></button>
+      <button type="button" data-v="4"><b>4</b><span>Agree</span></button>
+      <button type="button" data-v="5"><b>5</b><span>Strongly agree</span></button>
+    </div>
+    <div class="svnav"><button type="button" class="btn" id="svback">← Back</button><button type="button" class="linkb" id="svskip">Skip to part 2</button></div>
+    <p class="svnote" id="svai" hidden>In this version, after the first 12 questions Claude reads your answers and picks the next ones to narrow down your field and then specific careers. Your answers are sent to Claude; nothing else is.</p>
+    <p class="svnote">Tip: you can press 1 to 5 on your keyboard. Questions adapted from the O*NET Mini Interest Profiler, U.S. Department of Labor (CC BY 4.0).</p>
+  </div>
+</section>
+<section class="band top" id="gsec">
+  <div class="wrap">
+    <div class="gwrap">
+      <p class="small" style="font-weight:500;margin:0">Part 3 of 3 · Optional</p>
+      <h1>Add your report card</h1>
+      <p>Your grades show which subjects you're doing best in right now, and which ones you aren't as much. They add to your results. You can skip this.</p>
+      <div class="panel" style="display:grid;gap:14px">
+        <label class="gdrop" id="gdrop" for="gfile"><b>Choose your report card</b><span>or drag it here</span><span class="small mute"><b style="font-size:inherit">It must be a PDF.</b> In most school portals: open your report card, then Print → Save as PDF.</span>
+          <input type="file" id="gfile" accept="application/pdf,.pdf"></label>
+        <p class="small mute" style="margin:0">Your report card is read on this device and is never uploaded anywhere. Only your class names and grades are kept, not your name or student ID.</p>
+        <p class="err" id="gerr" aria-live="polite" style="margin:0"></p>
+        <div id="gres" hidden>
+          <p class="gnote" id="gsum"></p>
+          <div class="scroll"><table class="gtab"><thead><tr><th>Class</th><th style="width:7em">Grade</th><th>Counts toward</th><th style="width:44px"><span class="mute small">Remove</span></th></tr></thead><tbody id="grows"></tbody></table></div>
+          <button type="button" class="btn ghost" id="gadd" style="margin-top:10px">+ Add a class</button>
+          <details id="graw" style="margin-top:12px" hidden><summary class="small" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Show what was read from the PDF</summary>
+            <p class="small mute">This text stays on your device. If a class is missing, its line below shows how your school writes grades.</p>
+            <pre id="grawtxt" style="white-space:pre-wrap;font-size:13px;max-height:320px;overflow:auto;background:var(--soft);padding:10px;border-radius:8px"></pre></details>
+        </div>
+      </div>
+      <div class="gbtns"><button type="button" class="btn ghost" id="gback">← Back to part 2</button>
+        <span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn ghost" id="gskip">Skip this step</button><button type="button" class="btn go" id="submit">See my results →</button></span></div>
+    </div>
+  </div>
+</section>
+<section class="band top" id="test" style="padding-top:clamp(20px,3vw,36px)">
+  <div class="wrap">
+    <div class="fhead">
+      <p class="small" style="font-weight:500;margin:0 0 8px">Part 2 of 3</p>
+      <h1>What do you do in and out of class?</h1>
+      <p>Write it the way you'd tell a friend. When you're done, an AI language model reads everything at once, finds the skills employers look for, and matches you to 910 careers.</p>
+    </div>
+    <div class="rhead">
+      <div><h1>Your Skills Report Card</h1><p style="margin-top:8px">Based on your survey and what you wrote.</p></div>
+      <div class="rbtns"><button type="button" class="btn ghost" id="edit">Edit my answers</button><button type="button" class="btn ghost retake">Retake the test</button><button type="button" class="btn" id="copy">Copy my report</button></div>
+      <p class="toast" id="toast" aria-live="polite" style="flex-basis:100%;margin:0"></p>
+    </div>
+    <div class="grid">
+      <form class="panel" id="f" autocomplete="off">
+        <div class="ai" id="ai" data-s="loading" role="status"><span class="dot"></span><div style="flex:1"><span id="aitxt">Loading the AI model…</span><div class="prog" id="prog"><i id="progbar"></i></div></div></div>
+        <div class="deep" id="ndeep">
+          <label class="tog"><input type="checkbox" id="ndbtn"> <b>Extra-careful reading (optional)</b></label>
+          <p class="small" id="ndnote">A second, free AI model double-checks each activity, so a skill only counts when both models agree. It downloads once (13 MB) and runs on your device; nothing you type is sent anywhere.</p>
+        </div>
+        <div class="presets"><span>Try a sample student:</span>
+          <button type="button" class="chip" data-p="0">Maya, robotics</button>
+          <button type="button" class="chip" data-p="1">Jordan, art</button>
+          <button type="button" class="chip" data-p="2">Sam, helper</button>
+        </div>
+        <label for="clubs">Clubs, sports and activities</label>
+        <textarea id="clubs" placeholder="Robotics team, debate, soccer captain, volunteer at the food bank..."></textarea>
+        <label for="proj">Projects, hobbies and jobs</label>
+        <textarea id="proj" placeholder="Built a website for my aunt's bakery, edit YouTube videos, fix bikes..."></textarea>
+        <label for="hate">Things you absolutely hate</label>
+        <textarea id="hate" style="min-height:60px" placeholder="Blood, public speaking, sitting at a desk all day, heights..."></textarea>
+        <span class="lab" id="cl-l">Favorite classes</span>
+        <div class="chips" id="classes" role="group" aria-labelledby="cl-l"></div>
+        <div class="row2">
+          <div><label for="grade">Grade</label>
+            <select id="grade"><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option></select></div>
+        </div>
+        <button type="button" class="btn ghost" id="clear" style="margin-top:16px">Clear my answers</button>
+        <div class="vague" id="vague" hidden></div>
+        <button type="button" class="btn go" id="next3">Next: your report card →</button>
+        <p class="err" id="ferr" aria-live="polite"></p>
+      </form>
+      <div class="panel" id="rpanel">
+        <div class="ints" id="ints"></div>
+        <div class="ints" id="gpanel" hidden></div>
+        <div class="deep" id="deep" hidden>
+          <button type="button" class="btn" id="deepbtn">Deep read with Claude</button>
+          <p class="small" id="deepnote">Claude reads your activities like a counselor would, explains each skill, and asks about anything unclear. This sends what you typed to Claude.</p>
+          <div class="qs" id="qs"></div>
+        </div>
+      </div>
+      <div class="panel chartbox" id="chartbox">
+        <div class="readout"><span><span class="mute small">Top skill</span><br><b id="topskill">-</b></span><span><span class="mute small">Top interest</span><br><b id="topint">-</b></span><span><span class="mute small">Best career match</span><br><b id="topjob">-</b></span></div>
+        <div class="fig" id="fig"><svg id="radar" role="img" aria-label="Skills radar chart"></svg></div>
+        <div class="legend"><span><i class="sw" style="background:var(--blue)"></i>Your skills</span><span><i class="sw" style="border:2px dashed var(--coral)"></i><span id="lgname">Career profile</span></span><span>The middle ring is a typical student.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>Your report card</h2><p class="mute" style="margin-top:8px">Nine skill areas built from O*NET's 35 skills. The evidence is what you wrote that the AI found most clearly about each area.</p></div></div>
+    <div class="card" id="rcwrap">
+      <div class="cardhead"><span><span id="rc-name">Student, grade 9</span> <span class="by" id="rcby"></span></span><span class="mute" id="rc-date"></span></div>
+      <div class="scroll"><table class="stack"><thead><tr><th style="width:24%">Skill area</th><th style="width:14%">Level</th><th style="width:22%">Strength</th><th>Strongest evidence from your inputs</th></tr></thead><tbody id="rc"></tbody></table></div>
+      <p class="small" id="avoid" style="padding:12px 16px;margin:0;border-top:1px solid var(--line)" hidden></p>
+    </div>
+  </div>
+</section>
+
+<section class="band surprise">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>Tracks you might not have considered</h2><p class="mute" style="margin-top:8px">Strong matches from fields outside your top results, growing faster than the 3.5% national average.</p></div></div>
+    <div class="cards3" id="surprise"></div>
+  </div>
+</section>
+
+<section class="band" id="careers">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Career matches</h2><p class="mute" style="margin-top:8px">All 910 careers, ranked for you. Click one to see its pathway and trace it on your radar.</p>
+        <p class="small mute" style="margin-top:6px;max-width:70ch"><b class="ai1 aic">AI 1</b> less affected · <b class="ai2 aic">AI 2</b> moderately affected · <b class="ai3 aic">AI 3</b> heavily affected by AI and robots. Affected means much of the work can be done or sped up by AI, so the job is likely to change, not necessarily disappear.</p></div>
+      <div class="filters">
+        <input type="text" id="q" class="search" placeholder="Search careers" aria-label="Search careers">
+        <select id="cat" aria-label="Field"><option value="">All fields</option></select>
+        <select id="growth" aria-label="Growth"><option value="-99">Any growth</option><option value="3.5">Above average</option><option value="10">Growing 10%+</option></select>
+        <select id="aif" aria-label="AI impact"><option value="3">Any AI impact</option><option value="2">AI impact 1–2</option><option value="1">AI impact 1 only</option></select>
+      </div>
+    </div>
+    <div class="jobs" id="jobs"></div>
+    <div style="margin-top:14px"><button type="button" class="btn ghost" id="more">Show more</button></div>
+  </div>
+</section>
+
+<section class="band surprise">
+  <div class="wrap how">
+    <div>
+      <h2>How the matching works</h2>
+      <p style="margin-top:12px">Your results come from three things you give us, read by AI, then compared against 910 real careers. Here's each step.</p>
+      <ol class="steps" style="margin-top:16px">
+        <li><b>1. What you tell us.</b>
+          <span>Part 1, the survey, measures your <i>interests</i>: what you'd enjoy. Each answer counts toward one of six interest types (building, science, creating, helping, leading, organizing), and your score for each type is the average of its answers. In the Claude version, Claude reads your first 12 answers and writes the next questions, starting broad and getting more specific.</span>
+          <span>Part 2, what you write, shows your <i>skills</i>: what you already do.</span>
+          <span>Part 3, your report card, shows how school is going right now.</span></li>
+        <li><b>2. Reading what you wrote.</b>
+          <span>We split your writing into separate activities, like “robotics team” or “fixing bikes”. If one is too general to read a skill from (“playing games”), we ask you for more detail first.</span>
+          <span>An AI language model (all-MiniLM-L6-v2) turns each activity into a list of 384 numbers that stand for its meaning. Activities that mean similar things get similar numbers, even with different words: “fixing bikes” lands close to “repairing a lawn mower”.</span>
+          <span>Each of the nine skill areas has about ten example activities written the way students talk. We measure how close your activities are to each area's examples (cosine similarity), then compare that with 45 typical student activities. “Strong” means your activities match that area much better than a typical activity would. Those nine scores draw your radar chart.</span>
+          <span>With “Extra-careful reading” on, a second AI model checks each activity, and a skill only counts when both models agree. In the Claude version, Claude reads your writing instead and rates each area from 0 to 3, quoting the activity it used as evidence.</span></li>
+        <li><b>3. Your report card.</b>
+          <span>Each class is matched to a skill area by its name: Algebra counts toward Mathematics, and Spanish counts toward Communication. A class average in the A range raises that area a little, a B leaves it the same, and a C lowers it a little. An A also shows up as evidence on your report card.</span></li>
+        <li><b>4. Scoring each career.</b>
+          <span>For each of the 910 careers, O*NET (the U.S. Department of Labor's career database) rates how important 35 skills are. We group those 35 skills into the same nine areas, so every career gets a profile you can compare with yours. Each career's score adds up:</span>
+          <span class="formula"><b>Skill fit</b> (35%): how much the career uses <i>your</i> strongest areas.<br>
+            <b>+ Description fit</b>: how close your activities are in meaning to the career's official job description.<br>
+            <b>+ Interest fit</b> (12%): how closely your survey interests match the career's interest profile.<br>
+            <b>− Things you hate</b>: careers whose descriptions sound like what you hate, or that lean on those areas, move down.<br>
+            <b>+ Survey boost</b> (Claude version only): a small boost for careers and fields Claude narrowed down to.</span>
+          <span>The careers with the highest totals are your matches. Open any career to see its separate scores.</span></li>
+        <li><b>5. What you see about each career.</b>
+          <span>Pay and job growth come from the Bureau of Labor Statistics. The AI impact level (1 to 3) combines how much of the job AI software could speed up and how much of its physical work robots could do. “Tech you'll use” lists the tools O*NET says the job uses most.</span></li>
+      </ol>
+      <p class="small" style="margin-top:14px">Everything in the free version runs on your device, and nothing you type is sent anywhere. In the Claude version, your survey answers and writing are sent to Claude to read. Your report card PDF never leaves your device in either version.</p>
+    </div>
+    <div>
+      <h3>Data</h3>
+      <p style="margin-top:10px">Skills and job descriptions: <a href="https://www.onetonline.org/">O*NET 30</a>, U.S. Department of Labor, Employment and Training Administration, used under the CC BY 4.0 license. O*NET has no creativity skill, so a career's creativity is estimated from its description.</p>
+      <p style="margin-top:10px">Pay and growth: <a href="https://www.bls.gov/emp/">BLS Employment Projections 2025–35</a>, median annual wage for 2025.</p>
+      <p style="margin-top:10px">AI impact: <a href="https://github.com/openai/GPTs-are-GPTs">“GPTs are GPTs”</a> (Eloundou, Manning, Mishkin and Rock, OpenAI, 2023), the share of each job's tasks AI could do at least twice as fast; the <a href="https://huggingface.co/datasets/Anthropic/EconomicIndex">Anthropic Economic Index</a> (Anthropic), the share of each job's tasks people already use Claude for, and how much of its physical work robots can do. Levels 1 to 3 are this site's own grouping of those numbers.</p>
+      <p style="margin-top:10px">Tech you'll use: O*NET Technology Skills. Interest survey and career interest profiles: <a href="https://www.onetcenter.org/IP.html">O*NET Mini Interest Profiler</a> and Career Interest Types, U.S. Department of Labor (CC BY 4.0).</p>
+      <p style="margin-top:10px">Local certificates and apprenticeships: <a href="https://www.careeronestop.org/FindTraining/find-training.aspx">CareerOneStop</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band top again" id="again">
+  <div class="wrap">
+    <h2>Want to see how different answers change things?</h2>
+    <p>Retake the whole test, or go back and edit what you wrote.</p>
+    <div class="rbtns"><button type="button" class="btn ghost" id="edit2">Edit my answers</button><button type="button" class="go retake">Retake the test</button></div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap small mute">Skills Report Card · career exploration for grades 6 to 12. Sample students are made up. Your inputs stay in this browser.</div></footer>
+<script type="module">
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>n==null?"pay n/a":"$"+Math.round(n/1000)+"k";
+const AX=[["prob","Problem solving","Problems",["Critical Thinking","Complex Problem Solving","Judgment and Decision Making","Systems Analysis","Systems Evaluation","Troubleshooting","Operations Analysis","Active Learning"]],
+["math","Mathematics","Math",["Mathematics"]],["sci","Science","Science",["Science"]],
+["tech","Technology & code","Tech",["Programming","Technology Design"]],
+["hands","Hands-on work","Hands-on",["Equipment Maintenance","Equipment Selection","Installation","Repairing","Operation and Control","Operations Monitoring","Quality Control Analysis"]],
+["comm","Communication","Comm.",["Speaking","Writing","Reading Comprehension","Active Listening","Persuasion"]],
+["people","People & care","People",["Social Perceptiveness","Service Orientation","Instructing","Learning Strategies"]],
+["lead","Leadership","Lead",["Coordination","Negotiation","Management of Personnel Resources","Management of Financial Resources","Management of Material Resources","Time Management","Monitoring"]],
+["create","Creativity & design","Create",["Creativity"]]];
+const FIELDS={"11":"Management","13":"Business & finance","15":"Computers & math","17":"Engineering","19":"Science","21":"Community service","23":"Legal","25":"Education","27":"Arts, design & media","29":"Healthcare","31":"Healthcare support","33":"Protective service","35":"Food","37":"Building & grounds","39":"Personal care","41":"Sales","43":"Office support","45":"Farming & forestry","47":"Construction","49":"Installation & repair","51":"Production","53":"Transportation"};
+const PATH={"15-1252.00":["Community college AS in computer science, then transfer","Congressional App Challenge; a school hackathon"],"15-2051.00":["Data analytics certificate; AP Statistics","Kaggle beginner competitions"],"15-1212.00":["Cybersecurity certificate with CompTIA Security+","CyberPatriot; picoCTF"],"15-1254.00":["Web development certificate (about 1 year)","Build a site for a local club or small business"],"15-1232.00":["IT support certificate with CompTIA A+","Student tech help desk at school"],"17-2141.00":["Pre-engineering AS, then transfer","FIRST Robotics; Science Olympiad"],"17-3024.01":["Mechatronics or robotics certificate","FIRST Tech Challenge; VEX Robotics"],"17-2199.08":["Pre-engineering AS, then transfer","FIRST Robotics; VEX Robotics"],"49-9081.00":["Wind energy technology certificate (about 1 year)","SkillsUSA"],"47-2111.00":["Pre-apprenticeship electrical certificate","SkillsUSA; summer trades camp"],"47-2231.00":["Solar PV installation certificate","Volunteer with a community solar build"],"49-3011.00":["Aviation maintenance technician program","Civil Air Patrol cadets"],"11-9021.00":["Construction management certificate","Habitat for Humanity youth builds"],"29-1141.00":["ADN nursing program; start with a CNA certificate","HOSA; hospital volunteer program"],"29-1171.00":["Start as an RN through an ADN program","HOSA; shadow a clinic"],"29-1071.00":["EMT or medical assistant certificate for patient-care hours","HOSA; hospital volunteer program"],"31-2021.00":["PTA associate degree (2 years)","Volunteer with adaptive sports"],"29-1126.00":["Respiratory care AS (2 years)","HOSA; shadow at a hospital"],"29-1292.00":["Dental hygiene AS","Dental office summer job"],"29-2056.00":["Veterinary technology AS","Animal shelter volunteer; 4-H"],"29-2042.00":["EMT-Basic certificate (one semester)","Explorer post with your fire department"],"19-1041.00":["Biology AS, then transfer; a statistics course","Science fair project using public health data"],"19-2041.00":["Environmental science AS, then transfer","Envirothon; park ranger youth programs"],"27-1024.00":["Graphic design certificate","Scholastic Art & Writing Awards"],"27-1014.00":["Animation or game art certificate","Blender challenges; a game jam"],"27-4032.00":["Digital media production certificate","School broadcast or film club"],"35-1011.00":["Culinary arts certificate","Restaurant job; ProStart program"],"13-1161.00":["Business AS; marketing certificate","DECA"],"13-1081.00":["Supply chain or logistics certificate","Organize a school event's supplies"],"15-2031.00":["Business analytics certificate","MathWorks Math Modeling Challenge"],"13-2011.00":["Accounting AS, then transfer","FBLA; volunteer tax help (VITA)"],"27-3031.00":["Communications AS","Run social media for a school club"],"27-3091.00":["Interpreting certificate","Volunteer interpreting at school events"],"23-2011.00":["Paralegal studies certificate","Mock trial team"],"25-2031.00":["Education AS, then transfer","Tutor younger students; camp counselor"],"21-1012.00":["Psychology AS, then transfer","Peer mentoring program"],"21-1021.00":["Human services certificate","Volunteer at a food bank or shelter"]};
+const CLASSES=["Math","Biology","Chemistry","Physics","Computer science","English","History","Art","Music","Spanish","Shop","Health","Psychology","Business"];
+
+let X={},D,EV,JV,N,LIKE,HATE,picked=new Set(),sel=null,limit=10,res=null,extractor=null,seq=0;
+$("classes").innerHTML=CLASSES.map(c=>`<button type="button" class="chip" aria-pressed="false" data-c="${c}">${c}</button>`).join("");
+Object.values(FIELDS).forEach(f=>$("cat").insertAdjacentHTML("beforeend",`<option>${f}</option>`));
+
+// base64 text -> bytes (the host only serves text-like files, so binary data is stored as base64)
+const b64=t=>{const s=atob(t.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const dot=(a,o,b)=>{let s=0;for(let i=0;i<D.dim;i++)s+=a[o+i]*b[i];return s};
+const inputs=()=>({clubs:$("clubs").value,proj:$("proj").value,cls:CLASSES.filter(c=>picked.has(c)),hate:$("hate").value});
+// these two must match build_site_data.py
+const likesText=s=>[s.clubs.trim(),s.proj.trim(),s.cls.length?"Favorite classes: "+s.cls.join(", "):""].filter(Boolean).join(". ");
+const phrases=s=>(s.clubs+"\n"+s.proj).split(/[,.;\n]+/).map(p=>p.trim()).filter(p=>p.length>=3).concat(s.cls.map(c=>c+" class"));
+
+async function loadData(){
+  const [j,b]=await Promise.all([fetch("data/jobs.json").then(r=>r.json()),fetch("data/emb.txt").then(r=>r.text())]);
+  // extra facts per career (tools now, AI impact later); the page still works without them
+  X=await fetch("data/extras.json").then(r=>r.ok?r.json():{}).catch(()=>({}));
+  D=j;N=D.jobs.length;const i8=new Int8Array(b64(b).buffer),d=D.dim;
+  const rows=i8.length/d,V=new Float32Array(i8.length);
+  for(let r=0;r<rows;r++)for(let i=0;i<d;i++)V[r*d+i]=i8[r*d+i]*D.scales[r];
+  // emb.txt holds, in order: the like-examples of each area, the hate-examples of each area, then every job
+  let o=0;LIKE=D.likeCounts.map(c=>{const s=o;o+=c;return s});HATE=D.hateCounts.map(c=>{const s=o;o+=c;return s});
+  EV=V;JV=V.subarray(o*d);
+  D.jobs.forEach(jb=>jb.f=FIELDS[jb.c.slice(0,2)]||"Other");
+}
+
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+// How close a text is to an area: the average of its k closest examples
+const areaSims=(v,start,counts,k)=>counts.map((c,a)=>{const s=[];for(let i=0;i<c;i++)s.push(dot(EV,(start[a]+i)*D.dim,v));return mean(s.sort((x,y)=>y-x).slice(0,k))});
+// ...then compared with typical students: 0 = typical, +1 = clearly above typical
+const likeZ=v=>areaSims(v,LIKE,D.likeCounts,D.likeK).map((s,a)=>(s-D.likeBase[a])/D.likeStd[a]);
+const hateZ=v=>areaSims(v,HATE,D.hateCounts,D.hateK).map((s,a)=>(s-D.hateBase[a])/D.hateStd[a]);
+const to100=g=>Math.max(2,Math.min(100,Math.round(50+28*g)));
+
+const LVLZ=[-0.6,0.2,0.7,1.5];   // Claude's levels 0-3 -> Not shown yet / Typical / Solid / Strong
+function analyze(e,cl,nd){
+  const like=likeZ(e.likes),hate=e.hates?hateZ(e.hates):like.map(()=>0);
+  if(cl)cl.avoid.forEach(i=>hate[i]=Math.max(hate[i],2.5));
+  // evidence: an activity counts for the area it's most about (if above typical), and for ANY other
+  // area where it scores clearly high. So "debugging my code" counts for tech and problem solving,
+  // but coding never counts for communication unless the words actually say so.
+  // a favorite class is weaker evidence than something you actually do, so classes count 70%
+  const pz2=e.pv.map((v,p)=>likeZ(v).map(x=>e.phrases[p].endsWith(" class")?0.7*x:x)),rank=pz2.map(z=>z.map((x,i)=>i).sort((a,b)=>z[b]-z[a]));
+  // a second area must be clearly high AND at least 60% as strong as the activity's main area
+  // Deep read on your device: a second model (nd[p][i] = how sure it is that activity p is about area i)
+  // must agree with the first. Either model can overrule a weak guess from the other, but not a strong one.
+  const counts=nd?(p,i)=>{const z=pz2[p][i],n=nd[p][i].n;return z>=2||(z>=1&&n>=0.5)||(z>=0&&n>=0.9)||(z>=1.5&&n>=0.15)}
+    :(p,i)=>{const z=pz2[p],top=z[rank[p][0]];return (rank[p][0]===i&&z[i]>0.6)||(z[i]>=1.1&&z[i]>=0.6*top)};
+  // an activity the second model is sure about counts as at least "solid" evidence (a class: a bit less)
+  if(nd)pz2.forEach((z,p)=>z.forEach((x,i)=>{if(nd[p][i].n>=0.9&&counts(p,i))z[i]=Math.max(x,e.phrases[p].endsWith(" class")?0.5:0.8)}));
+  // radar: the whole text, or your two strongest single activities for that area, whichever is higher,
+  // so one strong activity isn't drowned out by everything else you wrote
+  // (only activities that count as evidence for that area are used, so every boost has evidence behind it)
+  const cz=cl?cl.level.map(l=>LVLZ[l]):like.map((z,i)=>{const t=pz2.filter((p,j)=>counts(j,i)).map(p=>p[i]).sort((a,b)=>b-a).slice(0,2);if(t.length===1)t.push(z);return t.length?Math.max(z,mean(t)):Math.min(z,0.4)}),ax=cz.map(to100);
+  // (no evidence = no assumption: without an activity that clearly shows a skill, it stays at most "Typical")
+  // report card: each area's average grade nudges it (A = +0.25, B = 0, C = -0.25 ...),
+  // and an A-range class counts as evidence. Claude's own reading already includes grades.
+  const ga=gradeAreas();
+  if(!cl)ga.forEach((list,i)=>{if(!list.length)return;const p=mean(list.map(r=>r.p));cz[i]+=0.25*(p-3);ax[i]=to100(cz[i])});
+  const w=cz.map(x=>Math.max(0,x)),wn=w.reduce((s,x)=>s+x,0);
+  const jobs=D.jobs.map((jb,n)=>{
+    // skill fit: how much does this career use the areas you're strong in? (weighted by how strong)
+    const skill=wn?jb.a.reduce((s,x,i)=>s+w[i]*x,0)/wn/3:0;
+    // description fit; college-teacher descriptions literally name the subject, so they match too easily
+    const text=dot(JV,n*D.dim,e.likes)*(jb.t.includes("Teachers, Postsecondary")?0.8:1);
+    // hates: jobs whose description sounds like them, and jobs that lean on the areas you hate
+    const hh=e.hates?dot(JV,n*D.dim,e.hates):0;
+    const pen=0.8*Math.max(0,hh-0.15)+0.03*jb.a.reduce((s,x,i)=>s+Math.min(4,Math.max(0,hate[i]))*Math.max(0,x),0);
+    // interests: does the job's interest profile have the same shape as yours? (-1 to 1)
+    const ifit=interestFit(X[jb.c]&&X[jb.c].ri);
+    // the adaptive survey (Claude version): careers and fields Claude narrowed down to
+    const sv=RI&&SV.cl?SV.cl:null,fb=sv?(sv.fields.find(f=>f.name===jb.f)||{}).confidence||0:0,cb=sv&&sv.careers.includes(jb.c);
+    return{...jb,n,skill,text,pen,ifit,sv:cb,s:0.35*skill+text-pen+0.12*ifit+0.05*fb+(cb?0.08:0)}}).sort((x,y)=>y.s-x.s);
+  const top=jobs[0].s;jobs.forEach(j=>j.fit=Math.max(1,Math.round(99*j.s/top)));
+  const ev=cl?cl.ev:AX.map((_,i)=>pz2.map((z,p)=>[p,z[i]]).filter(([p])=>counts(p,i)).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>e.phrases[x[0]])
+    .concat(ga[i].filter(r=>r.p>=3.7).sort((a,b)=>b.p-a.p).slice(0,1).map(r=>`${r.g} in ${r.s}`)));
+  const avoid=AX.map((_,i)=>i).filter(i=>hate[i]>1.5).sort((a,b)=>hate[b]-hate[a]).map(i=>AX[i][1]);
+  const why=cl?cl.why:nd?AX.map((a,i)=>{const p=pz2.map((z,p)=>[p,z[i]]).filter(([p])=>counts(p,i)).sort((x,y)=>y[1]-x[1])[0];if(!p)return "";
+    const c=nd[p[0]][i];return c.n>=0.5?`Both models agree “${e.phrases[p[0]]}” involves ${c.h}.`:`“${e.phrases[p[0]]}” is very close to other ${a[1].toLowerCase()} activities.`}):null;
+  return{jobs,ax,ev,avoid,empty:!e.phrases.length,why,by:cl?"· read by Claude":nd?"· double-checked on your device":""};
+}
+
+const level=s=>s>=78?[4,"Strong"]:s>=62?[3,"Solid"]:s>=46?[2,"Typical"]:[1,"Not shown yet"];
+function render(){
+  const {jobs,ax,ev,empty}=res;
+  if(sel!=null&&!jobs.some(j=>j.n===sel))sel=null;
+  const best=ax.indexOf(Math.max(...ax));
+  $("topskill").textContent=empty?"Add an activity":AX[best][1];
+  $("topjob").textContent=empty?"-":jobs[0].t;
+  $("topint").textContent=RI?INT[RI.indexOf(Math.max(...RI))][1]:"Take the survey";
+  $("rc-name").textContent="Student, grade "+$("grade").value;
+  $("rc-date").textContent=new Date().toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"});
+  $("rc").innerHTML=AX.map((a,i)=>i).sort((a,b)=>ax[b]-ax[a]).map(i=>{const [l,t]=level(ax[i]);
+    return `<tr><td><b>${AX[i][1]}</b></td><td><span class="lvl l${l}">${t}</span></td><td><div class="bar" title="${ax[i]} of 100"><i style="width:${ax[i]}%"></i></div></td><td class="ev">${ev[i].length&&l>1?ev[i].map(x=>`<em>${esc(x)}</em>`).join(" "):"Nothing stood out yet. Try a club, class or project that uses this skill."}${res.why&&res.why[i]&&l>1?`<span class="reason">${esc(res.why[i])}</span>`:""}</td></tr>`}).join("");
+  $("rcby").textContent=res.by;
+  $("avoid").hidden=!res.avoid.length;
+  $("avoid").innerHTML=res.avoid.length?`<b>You'd rather avoid:</b> ${res.avoid.map(esc).join(", ")}. Careers that lean on these are moved down.`:"";
+  renderJobs();renderSurprise();draw();
+}
+const AIL=["","Less affected by AI","Moderately affected by AI","Heavily affected by AI"],ROB=["","Robots can do little of the physical work.","Robots can do some of the physical work.","Robots can do much of the physical work."];
+function aiDetail(x){
+  if(!x||!x.ai)return "";
+  return `<span><b>AI impact ${x.ai} of 3: ${AIL[x.ai]}.</b> AI could speed up about ${x.ag}% of this job's tasks${x.ao==null?"":x.ao<1?", but people barely use AI for this work yet":`, and people already use AI for about ${x.ao}% of them`}. ${ROB[x.rb]}
+    <span class="mute small">Sources: OpenAI “GPTs are GPTs”, Anthropic Economic Index.</span></span>`;
+}
+function jobDetail(j){
+  const loc="",p=PATH[j.c];
+  return `<div class="detail">${p?`<span><b>Certificate path:</b> ${esc(p[0])}</span><span><b>Try it now:</b> ${esc(p[1])}</span>`:""}<span><b>Typical education to start:</b> ${esc(j.e||"see O*NET")}</span>${aiDetail(X[j.c])}${X[j.c]&&X[j.c].tk.length?`<span><b>Tech you'll use:</b> ${X[j.c].tk.map(esc).join(", ")}${X[j.c].tn>X[j.c].tk.length?` <span class="mute">and ${X[j.c].tn-X[j.c].tk.length} more</span>`:""}</span>`:""}
+  <span class="small mute">Skill fit ${Math.round(j.skill*100)} · description fit ${Math.round(j.text*100)}${RI?` · interest fit ${Math.round(j.ifit*100)}`:""}${j.pen>0.005?` · −${Math.round(j.pen*100)} for things you hate`:""}</span>
+  <span class="small"><a href="https://www.onetonline.org/link/summary/${esc(j.c)}" target="_blank" rel="noopener">O*NET details</a> · <a href="https://www.careeronestop.org/FindTraining/Find/local-training.aspx?keyword=${encodeURIComponent(j.t)}${loc}" target="_blank" rel="noopener">Training near ${loc?esc(zip):"you"}</a></span></div>`;
+}
+const jobRow=j=>`<div class="job" role="button" tabindex="0" aria-pressed="${sel===j.n}" data-n="${j.n}">
+  <span class="pct">${res.empty?"–":j.fit}<small>${res.empty?"":" fit"}</small></span>
+  <span><h3>${esc(j.t)}</h3><span class="facts"><span>${money(j.p)} median pay</span>${j.g==null?"<span>growth n/a</span>":`<span class="${j.g>=10?"up":j.g<0?"down":""}">${j.g>0?"+":""}${j.g}% growth</span>`}<span>${esc(j.e||"")}</span>${j.sv?`<span class="fromsv">From your survey</span>`:""}${X[j.c]&&X[j.c].ai?`<span class="aic ai${X[j.c].ai}" title="AI impact ${X[j.c].ai} of 3">AI ${X[j.c].ai}</span>`:""}${j.pen>=0.06?`<span class="down">lowered by things you hate</span>`:""}</span></span>
+  <span class="tag">${esc(j.f)}</span>${jobDetail(j)}</div>`;
+function renderJobs(){
+  const q=$("q").value.trim().toLowerCase(),c=$("cat").value,g=+$("growth").value,ai=+$("aif").value;
+  const list=res.jobs.filter(j=>(!c||j.f===c)&&(g<-90||j.g>=g)&&(!q||j.t.toLowerCase().includes(q))&&(ai>=3||(X[j.c]&&X[j.c].ai<=ai)));
+  $("jobs").innerHTML=list.length?list.slice(0,limit).map(jobRow).join(""):`<p class="mute">No careers match. Try another search or field.</p>`;
+  $("more").hidden=list.length<=limit;$("more").textContent=`Show more (${list.length-limit} left)`;
+}
+function renderSurprise(){
+  const {jobs,empty,ax}=res;
+  if(empty){$("surprise").innerHTML=`<p class="mute">Add an activity or pick a class to see suggestions.</p>`;return}
+  const avoid=new Set(jobs.slice(0,5).map(j=>j.f)),seen=new Set(),out=[];
+  for(const j of jobs.slice(5,120)){if(out.length>=3)break;if(!avoid.has(j.f)&&!seen.has(j.f)&&j.g>3.5&&j.pen<0.1&&j.fit>=55){seen.add(j.f);out.push(j)}}
+  $("surprise").innerHTML=out.map(j=>{
+    const jx=j.a,sh=AX.map((a,i)=>i).filter(i=>jx[i]>0.3&&ax[i]>=58).sort((a,b)=>ax[b]*jx[b]-ax[a]*jx[a]).map(i=>AX[i][1].toLowerCase());
+    const p=PATH[j.c];
+    return `<div class="sp"><span class="tag" style="justify-self:start">${esc(j.f)}</span><h3>${esc(j.t)}</h3><span class="pct">${j.fit}<small> fit</small></span>
+    <p class="why">${sh.length?`Uses your ${sh.slice(0,2).join(" and ")}.`:"A close fit for your overall skill mix."} Jobs are projected to grow <b class="up">${j.g}%</b> by 2035.</p>
+    <p class="small mute">${money(j.p)} median pay · ${esc(j.e||"")}</p>${p?`<p class="small"><b>Start with:</b> ${esc(p[0])}</p>`:""}</div>`}).join("")||`<p class="mute">Your top matches already span many fields.</p>`;
+}
+function draw(){
+  const s=$("radar"),W=s.clientWidth,H=s.clientHeight;if(!W||!res)return;
+  const narrow=W<520,n=AX.length,cx=W/2,cy=H/2,R=Math.max(60,Math.min(W/2-(narrow?70:120),H/2-34));
+  const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100]};
+  const poly=vals=>vals.map((v,i)=>pt(i,v).map(x=>x.toFixed(1)).join(",")).join(" ");
+  let h="";
+  [25,50,75,100].forEach(r=>h+=`<polygon points="${poly(AX.map(()=>r))}" fill="none" stroke="var(--line)" stroke-width="${r===50?2:1}"${r===50?' stroke-dasharray="2 4"':""}/>`);
+  AX.forEach((a,i)=>{const [x,y]=pt(i,100);h+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`});
+  const job=res.empty?null:sel!=null?res.jobs.find(j=>j.n===sel):res.jobs[0];
+  if(job)h+=`<polygon points="${poly(job.a.map(to100))}" fill="color-mix(in srgb,var(--coral) 10%,transparent)" stroke="var(--coral)" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+  h+=`<polygon points="${poly(res.ax)}" fill="color-mix(in srgb,var(--blue) 30%,transparent)" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>`;
+  res.ax.forEach((v,i)=>{const [x,y]=pt(i,v);h+=`<circle cx="${x}" cy="${y}" r="4.5" fill="var(--blue)"/>`});
+  AX.forEach((a,i)=>{const an=-Math.PI/2+i*2*Math.PI/n,c=Math.cos(an),[x,y]=pt(i,100);
+    h+=`<text x="${(x+c*12).toFixed(1)}" y="${(y+Math.sin(an)*14+5).toFixed(1)}" text-anchor="${Math.abs(c)<.2?"middle":c>0?"start":"end"}">${narrow?a[2]:a[1]}</text>`});
+  s.innerHTML=h;$("lgname").textContent=job?job.t+" profile":"Career profile";
+}
+const ro=new ResizeObserver(draw);ro.observe($("fig"));
+
+const status=(s,t)=>{$("ai").dataset.s=s;$("aitxt").textContent=t;$("prog").hidden=s!=="loading"};
+async function loadModel(){
+  try{
+    const T=await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+    const base=new URL("./",location.href).href;
+    T.env.allowRemoteModels=false;T.env.allowLocalModels=true;T.env.useBrowserCache=false;
+    T.env.localModelPath=base+"models/";T.env.backends.onnx.wasm.wasmPaths=base+"wasm/";T.env.backends.onnx.wasm.numThreads=1;
+    // The model weights are stored as base64 text. This "cache" hands transformers.js the decoded bytes.
+    T.env.useCustomCache=true;
+    T.env.customCache={put:async()=>{},match:async key=>{
+      const k=String(key&&key.url||key);if(!k.endsWith("model_quantized.onnx"))return undefined;
+      const r=await fetch(k+".txt"),total=+r.headers.get("Content-Length")||(k.includes("xtremedistil")?17.5e6:30.6e6),rd=r.body.getReader(),parts=[];let got=0;
+      for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+        const mb=`${(got*0.75/1e6).toFixed(1)} of ${(total*0.75/1e6).toFixed(1)} MB`;
+        if(k.includes("xtremedistil"))$("ndnote").textContent="Downloading the checking model… "+mb;
+        else{$("progbar").style.width=Math.min(100,100*got/total).toFixed(0)+"%";$("aitxt").textContent="Loading the AI model… "+mb}}
+      const bytes=b64(await new Blob(parts).text());
+      return new Response(bytes,{headers:{"Content-Length":String(bytes.length)}})}};
+    TJ=T;const got={};
+    extractor=await T.pipeline("feature-extraction","Xenova/all-MiniLM-L6-v2",{quantized:true,progress_callback:p=>{
+      if(p.status==="progress"&&p.total){got[p.file]=[p.loaded,p.total];const l=Object.values(got).reduce((a,b)=>a+b[0],0),t=Object.values(got).reduce((a,b)=>a+b[1],0);
+        $("progbar").style.width=(100*l/t).toFixed(0)+"%";$("aitxt").textContent=`Loading the AI model… ${(l/1e6).toFixed(1)} of ${(t/1e6).toFixed(1)} MB`}}});
+    status("ready","AI model ready. It runs on your device; nothing you type is sent anywhere.");
+    if(pending)update();
+  }catch(e){console.error(e);status("error","The AI model couldn't load here ("+(e.message||e)+"). The sample students still work.")}
+}
+let pending=false,TJ=null;
+async function embedAll(s){
+  const texts=[likesText(s)||" ",s.hate.trim()||" ",...phrases(s)];
+  const out=(await extractor(texts,{pooling:"mean",normalize:true})).tolist();
+  return{likes:out[0],hates:s.hate.trim()?out[1]:null,pv:out.slice(2),phrases:phrases(s)};
+}
+async function update(){
+  // nothing is processed until the student clicks "See my results"
+  if(document.body.dataset.step!=="results"){save();return}
+  const s=inputs(),my=++seq;
+  const sample=D.samples.find(x=>x.clubs===s.clubs&&x.proj===s.proj&&x.hate===s.hate&&x.cls.join()===s.cls.join());
+  let e;
+  if(sample)e={likes:sample.likes,hates:sample.hate.trim()?sample.hates:null,pv:sample.pv,phrases:sample.phrases};
+  else if(!phrases(s).length&&!s.hate.trim())e={likes:new Array(D.dim).fill(0),hates:null,pv:[],phrases:[]};
+  else if(!extractor){pending=true;document.querySelectorAll("#rcwrap,#jobs,#chartbox").forEach(x=>x.classList.add("busy"));return}
+  else{status("thinking","Reading what you wrote…");document.querySelectorAll("#rcwrap,#jobs,#chartbox").forEach(x=>x.classList.add("busy"));
+    e=await embedAll(s);if(my!==seq)return;status("ready","AI model ready. It runs on your device; nothing you type is sent anywhere.")}
+  pending=false;document.querySelectorAll(".busy").forEach(x=>x.classList.remove("busy"));
+  lastE=e;
+  const useCl=CL&&CL.key===keyOf();
+  if(CL&&!useCl){CL=null;$("qs").innerHTML="";$("deepnote").textContent="You changed your answers. Run Deep read again to update Claude's reading.";}
+  let nd=null;
+  if(ND_ON&&!useCl&&e.phrases.length){
+    if(!checker)$("ndnote").textContent="Getting the checking model ready…";
+    try{nd=await checkAll(e.phrases);if(my!==seq)return;
+      $("ndnote").textContent="On. A skill only counts when both models agree; the reason is under each skill."}
+    catch(err){console.error(err);$("ndnote").textContent="The checking model couldn't load here, so this is the instant reading.";}
+  }
+  res=analyze(e,useCl?CL:null,nd);render();save();
+}
+// ---------- Deep read on your device (free, no server) ----------
+// A small "zero-shot" model (xtremedistil, 13 MB) answers yes/no questions like
+// "Is 'coding our robot' about building things by hand?" for every activity and skill area.
+const NH={prob:["solving problems","troubleshooting or fixing bugs","debugging"],math:["math"],sci:["science","biology, chemistry or physics"],
+  tech:["software","electronics or circuits","Arduino or Raspberry Pi"],hands:["physically building something","repairing things","building things by hand"],
+  comm:["writing","public speaking or debate","learning a foreign language","journalism"],people:["helping people","teaching","taking care of children"],
+  lead:["leadership","being in charge"],create:["art","design","music","film or video"]};
+let ND_ON=false,checker=null;const ndCache=new Map();
+async function loadChecker(){
+  if(checker)return checker;
+  for(let i=0;!TJ&&i<600;i++)await new Promise(r=>setTimeout(r,100));
+  if(!TJ)throw new Error("main model not loaded");
+  const id="MoritzLaurer/xtremedistil-l6-h256-zeroshot-v1.1-all-33";
+  checker=Promise.all([TJ.AutoTokenizer.from_pretrained(id),TJ.AutoModelForSequenceClassification.from_pretrained(id,{quantized:true})]).catch(err=>{checker=null;throw err});
+  return checker;
+}
+async function checkAll(phr){
+  const [tok,model]=await loadChecker();
+  const flat=AX.flatMap(a=>NH[a[0]].map(h=>[AX.indexOf(a),h]));
+  for(const p of phr){
+    if(ndCache.has(p))continue;
+    const enc=tok(flat.map(()=>p),{text_pair:flat.map(f=>`This example is about ${f[1]}.`),padding:true,truncation:true});
+    const lg=(await model(enc)).logits.data,out=AX.map(()=>({n:0,h:""}));
+    flat.forEach(([i,h],r)=>{const a=lg[2*r],b=lg[2*r+1],n=1/(1+Math.exp(b-a));if(n>out[i].n)out[i]={n,h}});
+    ndCache.set(p,out);
+  }
+  return phr.map(p=>ndCache.get(p));
+}
+$("ndbtn").addEventListener("change",()=>{ND_ON=$("ndbtn").checked;
+  if(!ND_ON)$("ndnote").textContent="Off. Showing the instant reading from one model.";
+  if(lastE)update()});
+// ---------- Optional: Deep read with Claude ----------
+// Only appears where the page is allowed to ask Claude (a Claude artifact with the "sample" capability).
+// Everywhere else (the free version, GitHub Pages) the button stays hidden and the local model does everything.
+let lastE=null,CL=null,claudeSample=null;
+const keyOf=()=>JSON.stringify(inputs());
+(async()=>{try{if(window.claude&&window.claude.use)claudeSample=await window.claude.use("sample")}catch(e){}
+  if(claudeSample)$("deep").hidden=false})();
+const AREA_HELP={prob:"figuring things out, debugging, puzzles, strategy",math:"math and working with numbers or data",sci:"biology, chemistry, physics, nature, the human body",
+  tech:"coding, apps, electronics, computers",hands:"physically building, fixing, wiring or operating things (not just programming them)",
+  comm:"writing, speaking, debating, reading, languages",people:"helping, teaching, caring for or listening to people",
+  lead:"leading or organizing people, running a business or event (needs words that show leading)",create:"art, design, music, video, photography, original ideas"};
+function deepPrompt(s,qa){
+  return `You are a careful high school career counselor. Rate a student's nine skill areas using ONLY evidence in their own words.
+Areas (key: meaning):
+${AX.map(a=>`- ${a[0]}: ${a[1]} = ${AREA_HELP[a[0]]}`).join("\n")}
+Rules:
+1. One activity may support several areas, but only if it truly involves them. Debugging code is problem solving AND tech. Programming a robot is NOT hands-on unless they say they build or wire it.
+2. Never assume. No evidence means level 0. A favorite class alone is at most level 1. A strong grade (A range) in a class counts as real evidence for its area; a low grade is a reason to rate that area a bit lower.
+3. Levels: 0 none, 1 some (a class or a light mention), 2 solid (a real activity), 3 strong (several activities or a demanding role).
+4. For every area at level 1 or more, copy the exact phrases from the student's text as evidence, and give one plain sentence a teenager would understand explaining why.
+5. From "Things I hate", list the area keys they would want to avoid.
+6. If something that changes the result is ambiguous, ask at most 2 short questions. If it is clear, ask none.
+Reply with ONLY this JSON, all nine keys present:
+{"areas":{"prob":{"level":0,"evidence":[],"reason":""}},"avoid":[],"questions":[]}
+
+Student:
+Clubs, sports and activities: ${s.clubs||"(none)"}
+Projects, hobbies and jobs: ${s.proj||"(none)"}
+Favorite classes: ${s.cls.join(", ")||"(none)"}
+Report card grades: ${GR.filter(r=>r.s.trim()&&r.g.trim()).map(r=>`${r.s}: ${r.g}`).join("; ")||"(not given)"}
+Things I hate: ${s.hate||"(none)"}${qa.length?"\nAnswers to your earlier questions:\n"+qa.map(x=>`Q: ${x[0]}\nA: ${x[1]}`).join("\n"):""}`;
+}
+function cleanClaude(r){
+  if(!r||typeof r!=="object"||!r.areas)throw new Error("Claude's answer wasn't in the expected format.");
+  const keys=AX.map(a=>a[0]),str=x=>typeof x==="string"?x.slice(0,300):"";
+  const A=keys.map(k=>r.areas[k]||{});
+  return{level:A.map(a=>Math.max(0,Math.min(3,Math.round(+a.level||0)))),
+    ev:A.map(a=>(Array.isArray(a.evidence)?a.evidence:[]).map(str).filter(Boolean).slice(0,3)),
+    why:A.map(a=>str(a.reason)),
+    avoid:(Array.isArray(r.avoid)?r.avoid:[]).map(k=>keys.indexOf(k)).filter(i=>i>=0),
+    questions:(Array.isArray(r.questions)?r.questions:[]).map(str).filter(Boolean).slice(0,2)};
+}
+async function deepRead(qa=[]){
+  if(!claudeSample||!lastE)return;
+  const btn=$("deepbtn");btn.disabled=true;btn.textContent="Claude is reading…";$("deepnote").textContent="This takes a few seconds.";
+  try{
+    const prompt=deepPrompt(inputs(),qa);
+    const raw=claudeSample.json?await claudeSample.json(prompt,{modelTier:"default"})
+      :JSON.parse(((await claudeSample(prompt,{modelTier:"default"})).text.match(/\{[\s\S]*\}/)||["null"])[0]);
+    CL={...cleanClaude(raw),key:keyOf(),qa};
+    res=analyze(lastE,CL);render();
+    $("deepnote").textContent="Your report card now shows Claude's reading, with a reason under each skill. Edit anything to go back to the instant reading.";
+    $("qs").innerHTML=CL.questions.length?`<p class="small"><b>Claude has a question${CL.questions.length>1?"s":""}:</b></p>`+CL.questions.map((q,i)=>`<label for="qa${i}">${esc(q)}</label><input type="text" id="qa${i}">`).join("")+`<button type="button" class="btn ghost" id="qago">Update with my answers</button>`:"";
+  }catch(err){
+    if(err&&err.code==="not_granted"){$("deep").hidden=true;return}
+    $("deepnote").textContent=err&&err.code==="rate_limited"?"Claude is busy right now. Try again in a minute.":"Claude couldn't finish this reading. Your instant results are still shown.";
+  }finally{btn.disabled=false;btn.textContent="Deep read with Claude"}
+}
+$("deepbtn").addEventListener("click",()=>deepRead(CL&&CL.key===keyOf()?CL.qa:[]));
+$("qs").addEventListener("click",e=>{if(e.target.id!=="qago"||!CL)return;
+  const qa=[...CL.qa,...CL.questions.map((q,i)=>[q,$("qa"+i).value.trim()]).filter(x=>x[1])];deepRead(qa)});
+
+// ---------- Part 1: interest survey (O*NET Mini Interest Profiler, 30 items) ----------
+// Items go Realistic, Investigative, Artistic, Social, Enterprising, Conventional, then repeat,
+// so item i belongs to interest type i % 6. Answers: 1 strongly disagree ... 5 strongly agree.
+const INT=[["R","Building & fixing"],["I","Science & research"],["A","Creating"],["S","Helping people"],["E","Leading & selling"],["C","Organizing"]];
+const QS=["building kitchen cabinets","developing a new medicine","writing books or plays","helping people with personal or emotional problems","managing a department within a large company","installing software across computers on a large network",
+"repairing household appliances","studying ways to reduce water pollution","composing or arranging music","giving career advice to people","starting my own business","operating a calculator",
+"assembling electronic parts","doing chemistry experiments","creating special effects for movies","doing therapy to help people recover from injuries","negotiating business contracts","keeping shipping and receiving records",
+"driving a truck to deliver packages to offices and homes","examining blood samples under a microscope","painting sets for plays","volunteering at a nonprofit organization","marketing a new line of clothing","keeping track of supplies with a handheld computer",
+"testing the quality of parts before they ship","finding a better way to predict the weather","writing scripts for movies or TV shows","teaching a high school class","selling things at a department store","sorting and delivering mail for an organization"];
+// Survey state. items = the questions asked so far, each {t: text, k: interest type 0-5};
+// a = the answers (1-5). The free version asks the 30 O*NET questions. The Claude version asks the
+// first 12 (2 per type), then Claude adds rounds of questions that narrow down a field, then careers.
+const BASE=()=>QS.map((t,i)=>({t:`I would enjoy ${t}.`,k:i%6})),FIRST=12,MAXR=5;
+const newSV=()=>({items:BASE(),a:[],done:false,skip:false,mode:"static",round:0,start:0,cl:null});
+let SV=newSV(),qi=0,RI=null;
+try{const o=JSON.parse(localStorage.getItem("src-survey")||"{}");SV={...SV,...o};if(!Array.isArray(SV.items)||!SV.items.length)SV.items=BASE()}catch(e){}
+const svSave=()=>{try{localStorage.setItem("src-survey",JSON.stringify(SV))}catch(e){}};
+const answered=()=>SV.a.slice(0,SV.items.length).filter(Boolean).length;
+// your score for each type: the average of its answers. Needs a real spread of answers to mean anything.
+function typeScores(){return INT.map((_,t)=>{const v=SV.items.map((q,i)=>q.k===t?SV.a[i]:0).filter(Boolean);return v.length?mean(v):3})}
+function scoreSurvey(){
+  if(!SV.done)return null;
+  const r=typeScores();
+  return Math.max(...r)-Math.min(...r)>=0.4?r:null;
+}
+function interestFit(ri,me=RI){
+  if(!me||!ri)return 0;
+  const a=me.map(x=>x-mean(me)),b=ri.map(x=>x-mean(ri)),d=a.reduce((s,x,i)=>s+x*b[i],0);
+  return d/Math.sqrt(a.reduce((s,x)=>s+x*x,0)*b.reduce((s,x)=>s+x*x,0)||1);
+}
+const PHASE=["Getting to know you","Finding your skill areas","Finding the kind of work you like","Narrowing down careers","Narrowing down careers","Last check"];
+function showQ(){
+  qi=Math.max(SV.start,Math.min(SV.items.length-1,qi));
+  const q=$("svq");q.removeAttribute("aria-label");q.textContent=SV.items[qi].t;q.classList.remove("show");void q.offsetWidth;q.classList.add("show");
+  const n=answered(),cl=SV.mode==="claude";
+  $("svcount").textContent=cl?`Question ${qi+1} · ${PHASE[Math.min(SV.round,4)]}`:`Question ${qi+1} of ${SV.items.length}`;
+  $("svbar").style.width=Math.min(100,100*n/(cl?Math.max(SV.items.length+4,24):SV.items.length))+"%";$("svprog").setAttribute("aria-valuenow",n);
+  $("svprog").setAttribute("aria-valuemax",cl?"":SV.items.length);
+  document.querySelectorAll("#scale button").forEach(b=>b.setAttribute("aria-pressed",String(SV.a[qi]===+b.dataset.v)));
+  const first=qi<=SV.start;$("svback").disabled=first;$("svback").style.visibility=first?"hidden":"visible";
+  $("svai").hidden=!claudeSample||SV.mode==="static"&&SV.round>0;
+}
+// ---------- Claude picks the next questions (Claude version only) ----------
+function candidates(){
+  // careers worth asking about: the best interest matches so far, plus every career in the fields
+  // Claude already thinks are likely. Claude may only name careers from this list.
+  const me=typeScores(),pick=new Set(SV.cl?SV.cl.fields.map(f=>f.name):[]);
+  const ranked=D.jobs.map(j=>({j,f:interestFit(X[j.c]&&X[j.c].ri,me)+(pick.has(j.f)?0.5:0)})).sort((a,b)=>b.f-a.f);
+  return ranked.slice(0,SV.round===0?50:70).map(x=>x.j);
+}
+function surveyPrompt(cands){
+  const done=SV.items.map((q,i)=>`${SV.a[i]} | ${q.t}`).filter((x,i)=>SV.a[i]);
+  return `You are a careful high school career counselor running an adaptive interest survey. Find which career field, and then which specific careers, fit this student, using as few questions as possible.
+The student rates statements from 1 (strongly disagree) to 5 (strongly agree), 3 = not sure.
+Answers so far (rating | statement):
+${done.join("\n")}
+
+This is round ${SV.round+1} of at most ${MAXR}. ${["This round: ask about broad SKILL AREAS (solving problems, math, science, technology, hands-on work, communication, helping people, leading, creating) through everyday activities a teenager might do at school or at home. The statements must not hint at any particular job or field.",
+ "This round: ask about broad kinds of work and work settings that separate the likely fields (for example outdoors or indoors, with people or with things or with information, following steps or inventing something new). Still nothing that points to a specific job.",
+ "This round: you may get somewhat more specific to tell the likely fields and careers apart, but describe activities, never name a job, and never describe a task so specific that the job is obvious."][Math.min(SV.round,2)]}${SV.round>=3?" Make each question count: this is near the end.":""}
+Fields you may use: ${Object.values(FIELDS).join("; ")}
+Careers you may name (code | title | field):
+${cands.map(j=>`${j.c} | ${j.t} | ${j.f}`).join("\n")}
+
+Reply with ONLY this JSON:
+{"status":"more" or "done","message":"","fields":[{"name":"","confidence":0.0}],"careers":[""],"questions":[{"text":"I would enjoy ...","type":"R"}]}
+Rules:
+- fields: up to 3 names copied exactly from the field list, most likely first, confidence 0 to 1.
+- careers: up to 8 codes copied exactly from the career list, best first. Never name a career that is not in the list.
+- ${SV.round===0?'status must be "more" this round.':'status "done" only if the answers clearly point to a field AND a short list of careers. If answers are clear, finishing early is good. Otherwise "more".'}
+- If the student disagreed (1 or 2) with most of the latest statements, your guesses were off or too narrow: step back to broad questions about different skill areas than before, and say so kindly in the message.
+- If "more": 4 to 6 new statements. Each starts with "I would enjoy", is a concrete activity a 13 to 18 year old understands, mentions no pay or schooling, does not repeat an earlier statement, and is chosen to tell apart the options you are still unsure between. type is the Holland interest type it mostly reflects: R, I, A, S, E or C.
+- message: at most two short, friendly sentences (under 200 characters in total), in second person. If "more", say plainly that you need a few more questions and, in general terms, what you are trying to tell apart (for example: "You seem to enjoy science and helping people. A few more questions to see whether you'd rather work with people or with things."). If "done", say what their answers point to.`;
+}
+function cleanSurvey(r,cands){
+  if(!r||typeof r!=="object")throw new Error("bad format");
+  const names=new Set(Object.values(FIELDS)),codes=new Set(cands.map(j=>j.c)),seen=new Set(SV.items.map(q=>q.t.toLowerCase()));
+  const str=(x,n=300)=>typeof x==="string"?x.trim().slice(0,n):"";
+  const fields=(Array.isArray(r.fields)?r.fields:[]).filter(f=>f&&names.has(f.name)).slice(0,3).map(f=>({name:f.name,confidence:Math.max(0,Math.min(1,+f.confidence||0))}));
+  const careers=[...new Set((Array.isArray(r.careers)?r.careers:[]).map(str).filter(c=>codes.has(c)))].slice(0,8);
+  const questions=(Array.isArray(r.questions)?r.questions:[]).map(q=>{let t=str(q&&q.text);if(!t)return null;
+    if(!/^i would enjoy/i.test(t))t="I would enjoy "+t.replace(/^\w/,c=>c.toLowerCase());if(!/[.!?]$/.test(t))t+=".";
+    const k="RIASEC".indexOf(String(q.type||"").toUpperCase().charAt(0));return{t,k:k<0?null:k}})
+    .filter(q=>q&&q.k!=null&&!seen.has(q.t.toLowerCase())).slice(0,6);
+  const status=(r.status==="more"||SV.round===0)&&questions.length?"more":"done";
+  return{status,message:str(r.message,500),fields,careers,questions};
+}
+// "Claude is reading…": letters hop one after another (medium bounce), then the whole line rests 1 second
+function waveText(el,txt){
+  const step=0.05,hop=0.7,rest=1,cycle=(txt.length-1)*step+hop+rest,end=(hop/cycle*100).toFixed(2);
+  let k=document.getElementById("wvk");if(!k){k=document.createElement("style");k.id="wvk";document.head.appendChild(k)}
+  k.textContent=`@keyframes wv{0%,${end}%,100%{transform:translateY(0) scale(1)}${(end*0.45).toFixed(2)}%{transform:translateY(-6px) scale(1.08)}}`;
+  el.setAttribute("aria-label",txt);
+  // letters are grouped by word so a line only breaks between words
+  let i=0;
+  el.innerHTML=txt.split(" ").map(w=>{const h=`<span style="white-space:nowrap" aria-hidden="true">${[...w].map(ch=>`<span class="wv" style="--wvt:${cycle.toFixed(2)}s;--wvd:${(i++*step).toFixed(2)}s">${esc(ch)}</span>`).join("")}</span>`;i++;return h}).join(" ");
+}
+async function askClaude(){
+  const sv=document.querySelector(".sv");sv.classList.add("thinking");
+  waveText($("svq"),SV.round===0?"Claude is reading your answers…":"Claude is picking your next questions…");$("svmsg").hidden=true;
+  try{
+    while(!D)await sleep(100);
+    const cands=candidates(),prompt=surveyPrompt(cands);
+    const raw=claudeSample.json?await claudeSample.json(prompt,{modelTier:"default"})
+      :JSON.parse(((await claudeSample(prompt,{modelTier:"default"})).text.match(/\{[\s\S]*\}/)||["null"])[0]);
+    const r=cleanSurvey(raw,cands),n=answered();
+    if(SV.round===0)SV.items=SV.items.slice(0,n);           // drop the rest of the fixed questions
+    SV.mode="claude";SV.round++;SV.cl={...r,questions:undefined};
+    const more=r.status==="more"&&SV.round<MAXR;
+    if(more){SV.items=SV.items.concat(r.questions);SV.start=n;qi=n;svSave();
+      $("svmsg").innerHTML=`<b>A few more questions to be sure.</b> ${esc(r.message||"Your answers point a few ways, so Claude needs a bit more to narrow it down.")}`;$("svmsg").hidden=false;
+      sv.classList.remove("thinking");showQ();return}
+    sv.classList.remove("thinking");finishSurvey();
+  }catch(err){
+    console.error(err);sv.classList.remove("thinking");
+    if(SV.round===0){SV.mode="static";SV.round=1;svSave();qi=answered();
+      $("svmsg").innerHTML=`<b>Claude isn't available right now,</b> so you'll get the standard questions instead.`;$("svmsg").hidden=false;showQ()}
+    else finishSurvey();
+  }
+}
+function finishSurvey(){SV.done=true;SV.skip=false;svSave();$("svmsg").hidden=true;setStep("form")}
+function setStep(st){
+  document.body.dataset.step=st;scrollTo(0,0);
+  try{localStorage.setItem("src-stage",st)}catch(e){}
+  if(st==="survey"){showQ();$("scale").querySelector("button").focus({preventScroll:true})}
+  else{RI=scoreSurvey();renderInts();if(st==="grades")renderGrades();if(st==="results"){renderGPanel();if(D)update()}}
+}
+// ---------- End of part 2: process everything, with a progress screen ----------
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function processAll(){
+  const s=inputs();
+  if(!phrases(s).length&&!s.hate.trim()){$("ferr").textContent="Write at least one activity, project or class first.";return}
+  $("ferr").textContent="";
+  const pr=$("proc"),li=[...pr.querySelectorAll("li")],calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  li.forEach(x=>x.className="");$("perr").hidden=true;$("ptitle").textContent="Processing your answers";
+  pr.hidden=false;pr.className="wipe proc in";
+  const t0=Date.now(),tick=async(i,min)=>{li[i].className="on";await sleep(calm?0:min);li[i].className="on ok"};
+  await tick(0,500);
+  li[1].className="on";
+  while(!D)await sleep(100);
+  const sample=D.samples.some(x=>x.clubs===s.clubs&&x.proj===s.proj&&x.hate===s.hate&&x.cls.join()===s.cls.join());
+  if(!sample)while(!extractor&&$("ai").dataset.s!=="error"){$("pstep2").textContent=$("aitxt").textContent.replace("Loading the AI model","Loading the AI model first");await sleep(200)}
+  $("pstep2").textContent="Reading what you wrote";
+  if(!sample&&!extractor){
+    $("ptitle").textContent="Something went wrong";$("perr").hidden=false;
+    $("perr").innerHTML=`The AI model couldn't load in this browser, so it can't read what you wrote. Try a sample student instead. <button type="button" class="btn" id="pback" style="margin-top:12px">Back to my answers</button>`;
+    $("pback").onclick=()=>{pr.hidden=true};return}
+  // too-general activities ("playing games") get a request for more detail before we score anything
+  const vg=sample?[]:await findVague(s);
+  if(vg.length){pr.hidden=true;setStep("form");showVague(vg);return}
+  document.body.dataset.step="results";try{localStorage.setItem("src-stage","results")}catch(e){}
+  RI=scoreSurvey();renderInts();renderGPanel();sel=null;limit=10;
+  await update();li[1].className="on ok";
+  await tick(2,450);await tick(3,450);
+  await sleep(calm?0:Math.max(0,2300-(Date.now()-t0)));
+  scrollTo(0,0);pr.className="wipe proc out";
+  if(calm)pr.hidden=true;else pr.addEventListener("animationend",function h(e){if(e.target===pr){pr.hidden=true;pr.removeEventListener("animationend",h)}});
+  draw();
+}
+$("submit").addEventListener("click",processAll);
+// part 2 -> part 3
+$("next3").addEventListener("click",()=>{const s=inputs();
+  if(!phrases(s).length&&!s.hate.trim()){$("ferr").textContent="Write at least one activity, project or class first.";return}
+  $("ferr").textContent="";save();setStep("grades")});
+$("gback").addEventListener("click",()=>setStep("form"));
+$("gskip").addEventListener("click",()=>{GR=[];gSave();renderGrades();processAll()});
+
+// ---------- Part 3: report card (read on this device with PDF.js) ----------
+// Each class is matched to a skill area by its name; grades become points (A = 4, B = 3, ...).
+const GAREA=[["comm",/\b(english|language arts|ela)\b/i],["math",/\b(math|algebra|geometry|calculus|calc|precalc|statistics|stats|trig)/i],
+ ["sci",/\b(biology|bio|chemistry|chem|physics|science|earth|environmental|anatomy|physiology|astronomy|geology|marine|living environment|life sci|physical sci)/i],
+ ["tech",/\b(computer|coding|programming|technology|robotics|engineering|aerospace|rocketry|cs\b|it\b)/i],
+ ["create",/\b(art|arts|music|band|choir|chorus|orchestra|drama|theat|design|photo|ceramics|dance|film|media)/i],
+ ["hands",/\b(shop|wood|auto|construction|culinary|cooking|welding|manufactur|agri)/i],
+ ["people",/\b(psychology|health|child|sociology|education|peer|human development)/i],
+ ["lead",/\b(business|economics|econ|marketing|finance|leadership|entrepreneur)/i],
+ ["comm",/\b(english|ela|language|literature|lit\b|writing|composition|spanish|french|chinese|mandarin|german|latin|japanese|korean|italian|arabic|asl|journalism|speech|debate|history|government|civics|social studies|geography|humanities|reading|rhetoric|seminar|world views|ancient|modern)/i]];
+const LET={"A+":4.3,"A":4,"A-":3.7,"B+":3.3,"B":3,"B-":2.7,"C+":2.3,"C":2,"C-":1.7,"D+":1.3,"D":1,"D-":0.7,"F":0};
+// classes that don't point to a skill area (PE, homeroom...) are kept out
+const NOAREA=/physical ed|\bp\.?e\.?\b|\bgym\b|homeroom|study hall|advisory|attendance|absen|tardi/i;
+const areaOf=name=>{if(NOAREA.test(name))return -1;for(const [k,re] of GAREA)if(re.test(name))return AX.findIndex(a=>a[0]===k);return -1};
+const WORDS=[[/^(exceeds|exceeding|advanced|outstanding|excellent|distinguished|mastery|mastered)/i,4],[/^(meets|meeting|proficient|secure|good|satisfactory|achieved)/i,3],
+ [/^(approaching|partially|developing|progressing|fair|emerging)/i,2],[/^(beginning|below|not yet|needs improvement|unsatisfactory|insufficient|limited)/i,1]];
+function gradePts(g){
+  g=String(g||"").trim();
+  for(const [re,p] of WORDS)if(re.test(g))return p;
+  g=g.toUpperCase();
+  if(g in LET)return LET[g];
+  const n=parseFloat(g);if(isNaN(n))return null;
+  return n>4.5?Math.max(0,Math.min(4.3,(n-55)/10)):Math.max(0,Math.min(4.3,n));   // 95% = 4, 85% = 3 ...; 1-4 scales as is
+}
+const CUTS=[[97,"A+"],[93,"A"],[90,"A-"],[87,"B+"],[83,"B"],[80,"B-"],[77,"C+"],[73,"C"],[70,"C-"],[67,"D+"],[63,"D"],[60,"D-"],[0,"F"]];
+const toLetter=g=>{const n=parseFloat(g);return /^\d{2,3}(\.\d+)?%?$/.test(String(g).trim())&&n>=0&&n<=100?CUTS.find(c=>n>=c[0])[1]:null};
+let GR=[];try{GR=JSON.parse(localStorage.getItem("src-grades")||"[]")}catch(e){}
+const gSave=()=>{try{localStorage.setItem("src-grades",JSON.stringify(GR))}catch(e){}};
+let pdfjs=null;
+async function loadPdfJs(){
+  if(pdfjs)return pdfjs;
+  await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="lib/pdf.min.js";sc.onload=ok;sc.onerror=()=>no(new Error("PDF reader didn't load"));document.head.appendChild(sc)});
+  pdfjs=window.pdfjsLib;pdfjs.GlobalWorkerOptions.workerSrc=new URL("lib/pdf.worker.min.js",location.href).href;return pdfjs;
+}
+async function pdfLines(file){
+  const lib=await loadPdfJs(),doc=await lib.getDocument({data:await file.arrayBuffer()}).promise,lines=[];
+  for(let p=1;p<=Math.min(doc.numPages,6);p++){
+    const tc=await (await doc.getPage(p)).getTextContent(),rows=new Map();
+    // put words that sit on the same height back together into lines, left to right
+    tc.items.forEach(it=>{if(!it.str.trim())return;const y=Math.round(it.transform[5]/3);(rows.get(y)||rows.set(y,[]).get(y)).push(it)});
+    [...rows.entries()].sort((a,b)=>b[0]-a[0]).forEach(([,its])=>lines.push(its.sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str.trim()).join(" ")));
+  }
+  return lines;
+}
+// a line counts as a class if it names a subject and has a grade; the LAST grade on the line is used
+// (report cards often list quarters left to right, so the last one is the most recent or the final)
+const GW="Exceeds(?: Standards?| Expectations)?|Meets(?: Standards?| Expectations)?|Advanced|Proficient|Approaching(?: Standards?| Expectations)?|Partially Proficient|Developing|Beginning|Outstanding|Satisfactory|Needs Improvement|Unsatisfactory|Excellent|Emerging|Secure|Not Yet";
+function parseGrades(lines){
+  const out=[],seen=new Set();
+  const tok=new RegExp(`(?:^|\\s|:)(A\\+|A-|A|B\\+|B-|B|C\\+|C-|C|D\\+|D-|D|F|\\d{2,3}(?:\\.\\d+)?%?|[1-4](?:\\.\\d)?|${GW})(?=\\s|$|[,.;)])`,"gi");
+  const labeled=new RegExp(`\\b(?:grade|mark|score|level|overall)\\s*[:=-]?\\s*(A\\+|A-|A|B\\+|B-|B|C\\+|C-|C|D\\+|D-|D|F|\\d{2,3}(?:\\.\\d+)?%?|[1-4](?:\\.\\d)?|${GW})\\b`,"i");
+  // teacher comments are sentences: long, or full of lowercase words
+  const isComment=ln=>ln.length>90||ln.split(/\s+/).filter(w=>/^[a-z]/.test(w)).length>=5;
+  const grades=(ln,small)=>[...ln.matchAll(tok)].filter(x=>{
+    const t=x[1],n=parseFloat(t);
+    if(/^[a-z]/.test(t)&&t.length<=2)return false;                          // lowercase "a", "b" are words
+    if(!isNaN(n))return t.length<=3&&!t.includes(".")&&n<=4?small:(n>=40&&n<=100)||(small&&n>=1&&n<=4);
+    if(/^[A-DF][+-]?$/.test(t))return !/^\s+[a-z]/.test(ln.slice(x.index+x[0].length)); // "A great year": a word
+    return true;                                                           // grade words like "Meets"
+  });
+  const gradeOnly=ln=>ln&&ln.length<=40&&!isComment(ln)&&grades(ln,true).length&&areaOf(ln)<0;
+  const clean=n=>n.replace(/^[A-Z]{2,4}\s?\d{2,4}[A-Z]?\s+/,"").replace(/\s+(Mr|Mrs|Ms|Mx|Dr|Sr|Sra|Srta|Mme|Coach|Prof)\b\.?.*$/,"").replace(/\b(period|per\.?|section|sec\.?)\s*\d+.*$/i,"").replace(/[\s\-–:|,]+$/,"").trim().slice(0,48);
+  const add=(name,g)=>{name=clean(name);if(!name||areaOf(name)<0||seen.has(name.toLowerCase()))return;seen.add(name.toLowerCase());const L=toLetter(g);out.push(L?{s:name,g:L,pct:g.replace("%","")}:{s:name,g})};
+  let lastClass=null;
+  lines.forEach((ln,idx)=>{
+    const subj=areaOf(ln)>=0;
+    if(isComment(ln)){                                                     // a sentence may still say "Grade: B+"
+      const m=ln.match(labeled);if(m&&(subj||lastClass))add(subj?ln.slice(0,ln.search(/[.:,]/)>0?ln.search(/[.:,]/):40):lastClass,m[1]);return}
+    if(!subj)return;
+    let m=grades(ln,true),name;
+    // a lone 1-4 is usually a course level ("Spanish 2"), not a score: it only counts as the grade when
+    // it ends the line and nothing else nearby gives a grade
+    const lvl=x=>/^[1-4](\.\d)?$/.test(x[1]);
+    if(m.some(x=>!lvl(x)))m=m.filter(x=>!lvl(x));
+    else if(m.length){const last=m[m.length-1],nearby=[lines[idx+1],lines[idx+2]].some(l=>l&&(gradeOnly(l)||labeled.test(l)));
+      if(nearby||ln.slice(last.index+last[0].length).trim())m=[]}
+    if(!m.length){const lb=[lines[idx+1],lines[idx+2]].map(l=>l&&l.match(labeled)).find(Boolean);if(lb){add(ln,lb[1]);lastClass=null;return}}
+    if(m.length)name=ln.slice(0,m[0].index);
+    else{const nx=[lines[idx+1],lines[idx+2]].find(gradeOnly);if(!nx){lastClass=ln;return}m=grades(nx,true);name=ln}
+    add(name,m[m.length-1][1]);lastClass=null;
+  });
+  return out.slice(0,20);
+}
+// Comment-style report cards: each class is a heading ("Honors Geometry - Teacher Name") followed by a
+// paragraph, and the grade is inside a sentence ("your current grade is an A-", "overall grade of 98%").
+function parseNarrative(lines){
+  const head=/^(.{3,70}?)\s+[-–—]\s+([A-Z][\w.'’-]*(?:\s+[A-Z][\w.'’-]*){0,3})$/;
+  const secs=[];let cur=null;
+  lines.forEach(ln=>{const m=ln.length<=90&&ln.match(head);
+    if(m&&!/[.!?]$/.test(m[1])){cur={name:m[1],text:[]};secs.push(cur)}else if(cur)cur.text.push(ln)});
+  const cue=/\b(grade|graded|earn(?:ed|ing|s)?|score|mark|average|currently)\b[^.!?]{0,40}?(?:\b(?:an?|the)\s+)?(A\+|A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|\d{2,3}(?:\.\d+)?\s?%)(?=\s*(?:[.,;!)]|range|in\b|for\b|on\b|$)|\s)/g;
+  const out=[],seen=new Set();
+  secs.forEach(sc=>{
+    const t=sc.text.join(" ").replace(/\s+/g," ");
+    const ms=[...t.matchAll(cue)].map(m=>m[2].replace(/\s/g,"")).filter(g=>!/^\d/.test(g)||(parseFloat(g)>=50&&parseFloat(g)<=100));
+    if(!ms.length)return;
+    const name=sc.name.replace(/[\s\-–:|,]+$/,"").trim().slice(0,48),k=name.toLowerCase();
+    if(seen.has(k))return;seen.add(k);const g=ms[ms.length-1],L=toLetter(g);out.push(L?{s:name,g:L,pct:g.replace("%","")}:{s:name,g});
+  });
+  return out.slice(0,20);
+}
+function renderGrades(){
+  $("gres").hidden=!GR.length&&!$("gres").dataset.open;
+  $("grows").innerHTML=GR.map((r,i)=>{const a=areaOf(r.s),pt=gradePts(r.g);
+    return `<tr><td><input type="text" data-i="${i}" data-f="s" value="${esc(r.s)}" aria-label="Class name"></td><td><input type="text" data-i="${i}" data-f="g" value="${esc(r.g)}" aria-label="Grade" placeholder="A, 92…"></td>
+    <td class="small">${a<0?'<span class="mute">No skill area (not counted)</span>':esc(AX[a][1])}${r.pct?` <span class="mute">· from ${esc(r.pct)}%</span>`:""}${pt==null&&r.g?' <span class="gdown">· grade not understood</span>':""}</td><td><button type="button" class="gx" data-x="${i}" aria-label="Remove ${esc(r.s)}">×</button></td></tr>`}).join("");
+}
+async function readReportCard(file){
+  $("gerr").textContent="";
+  if(!file)return;
+  if(!(file.type==="application/pdf"||/\.pdf$/i.test(file.name))){$("gerr").textContent="That isn't a PDF. Save or print your report card as a PDF first, then choose it here.";return}
+  $("gsum").textContent="Reading your report card…";$("gres").hidden=false;$("gres").dataset.open="1";
+  try{
+    const lines=await pdfLines(file),a=parseGrades(lines),b=parseNarrative(lines),found=b.length>a.length?b:a;
+    $("grawtxt").textContent=lines.join("\n")||"(no text: this PDF is probably a scanned picture)";$("graw").hidden=false;
+    GR=found;gSave();renderGrades();
+    $("gsum").innerHTML=found.length?`<b>Found ${found.length} class${found.length>1?"es":""}.</b> Check that the grades are right. You can fix any of them, remove a class or add one.`
+      :`<b>We couldn't find any grades in this PDF.</b> It may be a scanned picture of a report card. You can type your classes and grades below instead.`;
+    if(!found.length){GR=[{s:"",g:""}];renderGrades()}
+  }catch(err){console.error(err);$("gerr").textContent="This PDF couldn't be read. It may be password-protected or damaged. You can type your classes below instead.";GR=[{s:"",g:""}];renderGrades()}
+}
+$("gfile").addEventListener("change",e=>readReportCard(e.target.files[0]));
+const gd=$("gdrop");["dragover","dragenter"].forEach(ev=>gd.addEventListener(ev,e=>{e.preventDefault();gd.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>gd.addEventListener(ev,e=>{e.preventDefault();gd.classList.remove("over")}));
+gd.addEventListener("drop",e=>readReportCard(e.dataTransfer.files[0]));
+$("grows").addEventListener("input",e=>{const i=+e.target.dataset.i;if(!GR[i])return;GR[i][e.target.dataset.f]=e.target.value;gSave()});
+$("grows").addEventListener("change",e=>{const i=+e.target.dataset.i,r=GR[i];
+  if(r&&e.target.dataset.f==="g"){const L=toLetter(r.g);if(L){r.pct=r.g.replace("%","");r.g=L}else delete r.pct;gSave()}
+  renderGrades()});
+$("grows").addEventListener("click",e=>{const x=e.target.dataset.x;if(x==null)return;GR.splice(+x,1);gSave();renderGrades()});
+$("gadd").addEventListener("click",()=>{GR.push({s:"",g:""});$("gres").hidden=false;$("gres").dataset.open="1";renderGrades();$("grows").querySelector("tr:last-child input").focus()});
+// average points per skill area (only classes with a known area and grade)
+function gradeAreas(){
+  const by=AX.map(()=>[]);
+  GR.forEach(r=>{const a=areaOf(r.s),p=gradePts(r.g);if(a>=0&&p!=null&&r.s.trim())by[a].push({...r,p})});
+  return by;
+}
+function renderGPanel(){
+  const by=gradeAreas(),rows=GR.map(r=>({...r,p:gradePts(r.g)})).filter(r=>r.p!=null&&r.s.trim()&&areaOf(r.s)>=0);
+  $("gpanel").hidden=!rows.length;if(!rows.length)return;
+  const best=[...rows].sort((a,b)=>b.p-a.p).filter(r=>r.p>=3.3).slice(0,3),low=[...rows].sort((a,b)=>a.p-b.p).filter(r=>r.p<2.7).slice(0,3);
+  $("gpanel").innerHTML=`<div class="ih"><b>From your report card</b><span class="small mute">${rows.length} classes</span></div>
+    <span class="small"><span class="gup">Doing best in:</span> ${best.length?best.map(r=>`${esc(r.s)} (${esc(r.g)})`).join(", "):"no class above a B+ yet"}</span>
+    <span class="small"><span class="gdown">Not as strong yet:</span> ${low.length?low.map(r=>`${esc(r.s)} (${esc(r.g)})`).join(", "):"nothing below a B−"}</span>
+    <span class="small mute">Grades nudge the skill area each class belongs to. They show how school is going right now, not what you're capable of.</span>`;
+}
+// ---------- Vague activity check ----------
+// A short activity that means almost the same as one of these says too little to find a skill.
+// (Measured with the same AI model: cosine similarity of at least 0.81 to one of them.)
+const VAGUE=[["playing games","What kind of games, and what do you do in them?","designing levels in Roblox Studio, chess tournaments, leading a Valorant team"],
+ ["video games","What kind of games, and what do you do in them?","designing levels in Roblox Studio, modding Minecraft, competing in Smash tournaments"],
+ ["sports","Which sport, and what's your role?","varsity soccer goalie, coaching my brother's basketball team"],
+ ["music","Do you play, sing, write or produce?","play trumpet in marching band, make beats in GarageBand"],
+ ["listening to music","Do you do anything with it?","making playlists for my friends' parties, writing album reviews"],
+ ["reading","What do you read, and do you do anything with it?","reading sci-fi and writing reviews, book club"],
+ ["art","What kind of art?","painting portraits, designing stickers, 3D modeling in Blender"],
+ ["hanging out with friends","What do you do together?","planning trips with friends, running a Dungeons & Dragons game"],
+ ["watching YouTube","Do you make anything, or what do you learn?","editing gaming videos for my channel, teaching myself guitar from YouTube"],
+ ["social media","Do you create or manage anything?","running my club's Instagram, making TikTok cooking videos"],
+ ["computers","What do you do with them?","building my own PC, coding Python games, fixing my family's laptops"],
+ ["school","Which subjects or activities?","AP Biology, yearbook, peer tutoring"],
+ ["volunteering","Where, and what do you do?","volunteer at the animal shelter, sorting food at a food bank"],
+ ["hobbies","Which hobbies?","baking, fixing bikes, photography"],
+ ["doing stuff","What kind of things?","fixing bikes, baking, building with LEGO"]];
+let vagueVecs=null,vagueOk=new Set();
+async function findVague(s){
+  if(!extractor)return[];
+  const ph=(s.clubs+"\n"+s.proj).split(/[,.;\n]+/).map(p=>p.trim()).filter(p=>p.length>=3&&p.split(/\s+/).length<=3&&!vagueOk.has(p.toLowerCase()));
+  if(!ph.length)return[];
+  if(!vagueVecs)vagueVecs=(await extractor(VAGUE.map(v=>v[0]),{pooling:"mean",normalize:true})).tolist();
+  const pv=(await extractor(ph,{pooling:"mean",normalize:true})).tolist();
+  return ph.map((p,i)=>{let best=-1,k=0;vagueVecs.forEach((v,j)=>{const d=v.reduce((a,x,n)=>a+x*pv[i][n],0);if(d>best){best=d;k=j}});return best>=0.81?{p,v:VAGUE[k]}:null}).filter(Boolean);
+}
+function showVague(list){
+  const b=$("vague");b.hidden=false;
+  b.innerHTML=`<b>Can you tell us a bit more?</b><p class="small" style="margin:0">${list.length>1?"These are":"This is"} too general for the AI to find a skill in. A few more words make your results much more accurate.</p>`+
+    list.map((x,i)=>`<label for="vg${i}"><b>“${esc(x.p)}”</b>: ${esc(x.v[1])} <span class="mute">For example: ${esc(x.v[2])}.</span></label><input type="text" id="vg${i}" data-p="${esc(x.p)}" placeholder="Describe it in a few words">`).join("")+
+    `<div class="vb"><button type="button" class="btn" id="vgo">Use my details</button><button type="button" class="btn ghost" id="vskip">Continue anyway</button></div>`;
+  b.scrollIntoView({block:"center",behavior:"smooth"});$("vg0").focus({preventScroll:true});
+}
+$("vague").addEventListener("click",e=>{
+  if(e.target.id==="vskip")[...$("vague").querySelectorAll("input")].forEach(x=>vagueOk.add(x.dataset.p.toLowerCase()));
+  else if(e.target.id==="vgo")[...$("vague").querySelectorAll("input")].forEach(x=>{const v=x.value.trim();
+    if(!v){vagueOk.add(x.dataset.p.toLowerCase());return}
+    // swap the vague phrase for the student's details, in whichever box it was written
+    for(const id of["clubs","proj"]){const t=$(id).value,re=new RegExp("(^|[,.;\n]\\s*)"+x.dataset.p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=\\s*([,.;\n]|$))","i");
+      if(re.test(t)){$(id).value=t.replace(re,(m,a)=>a+v);break}}});
+  else return;
+  $("vague").hidden=true;save();processAll()});
+["edit","edit2"].forEach(id=>$(id).addEventListener("click",()=>setStep("form")));
+document.querySelectorAll(".retake").forEach(b=>b.addEventListener("click",()=>{
+  SV=newSV();svSave();qi=0;CL=null;$("qs").innerHTML="";$("svmsg").hidden=true;GR=[];gSave();renderGrades();
+  load({clubs:"",proj:"",cls:[],grade:$("grade").value,hate:""});setStep("survey")}));
+let busy=false;
+// Disagreeing with everything tells us very little. After 6 disagrees in a row, say so.
+// (In the Claude version, Claude also steps back to broader questions when that happens.)
+function nudge(){
+  const n=answered(),last=SV.a.slice(Math.max(0,qi-5),qi+1);
+  if(last.length<6||last.some(v=>v>2)||n-(SV.nudged||-99)<6)return;
+  SV.nudged=n;svSave();
+  $("svmsg").innerHTML=`<b>You've disagreed with everything so far.</b> That's okay, but it makes it hard to tell what you'd like. Try “Agree” for anything you'd even kind of enjoy, and “Not sure” when you can't tell.`;
+  $("svmsg").hidden=false;
+}
+function answer(v){
+  if(busy||document.querySelector(".sv.thinking"))return;
+  SV.a[qi]=v;svSave();busy=true;
+  document.querySelectorAll("#scale button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===v)));
+  setTimeout(()=>{busy=false;
+    nudge();
+    const n=qi+1,end=n>=SV.items.length;
+    if(claudeSample&&SV.round===0&&n===FIRST)return askClaude();                    // first 12 done
+    if(end&&SV.mode==="claude"&&SV.cl&&SV.cl.status==="more"&&SV.round<MAXR)return askClaude();
+    if(!end){qi++;showQ()}else finishSurvey()},220);
+}
+function renderInts(){
+  const el=$("ints");
+  if(!RI){el.innerHTML=`<div class="ih"><b>Your interests</b></div><p class="small mute">${SV.done?"Your survey answers were all about the same, so they didn't change your matches.":"You skipped the survey. Retake the test to add your interests to your matches."}</p>`;return}
+  const c=SV.cl,byCode=c&&D?Object.fromEntries(D.jobs.map(j=>[j.c,j.t])):{};
+  el.innerHTML=`<div class="ih"><b>Your interests</b><span class="small mute">from the survey</span></div>`+
+    INT.map((t,i)=>[t,i]).sort((a,b)=>RI[b[1]]-RI[a[1]]).map(([t,i])=>`<div class="ir"><span>${t[1]}</span><div class="bar" title="${RI[i].toFixed(1)} of 5"><i style="width:${(RI[i]-1)/4*100}%"></i></div></div>`).join("")+
+    (c&&(c.fields.length||c.careers.length)?`<div class="found"><b>What Claude found</b>${c.message?`<span>${esc(c.message)}</span>`:""}
+      ${c.fields.length?`<span><b>Fields:</b> ${c.fields.map(f=>esc(f.name)).join(", ")}</span>`:""}
+      ${c.careers.length?`<span><b>Careers to look at:</b> ${c.careers.map(k=>esc(byCode[k]||k)).join(", ")}</span>`:""}
+      <span class="small mute">These careers are moved up in your matches and marked “From your survey”.</span></div>`:"");
+}
+$("scale").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(b)answer(+b.dataset.v)});
+$("svback").addEventListener("click",()=>{if(qi>SV.start){qi--;showQ()}});
+$("svskip").addEventListener("click",()=>{SV.skip=true;svSave();setStep("form")});
+addEventListener("keydown",e=>{if(document.body.dataset.step!=="survey"||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^[1-5]$/.test(e.key)){e.preventDefault();answer(+e.key)}else if(e.key==="ArrowLeft"&&qi>SV.start){qi--;showQ()}});
+qi=SV.done?0:Math.min(answered(),SV.items.length-1);
+// an unfinished Claude round that was interrupted (page reload) restarts from the questions we have
+if(!SV.done&&SV.mode==="claude"&&qi>=SV.items.length-1&&SV.a[SV.items.length-1])finishSurvey();
+RI=scoreSurvey();renderInts();if(document.body.dataset.step==="survey")showQ();
+
+function save(){try{localStorage.setItem("src-v2",JSON.stringify({...inputs(),grade:$("grade").value}))}catch(e){}}
+function load(d){$("clubs").value=d.clubs||"";$("proj").value=d.proj||"";$("hate").value=d.hate||"";$("grade").value=d.grade||"9";
+  picked=new Set(d.cls||[]);document.querySelectorAll("#classes .chip").forEach(b=>b.setAttribute("aria-pressed",picked.has(b.dataset.c)));sel=null;limit=10;update()}
+
+let t;["clubs","proj","hate"].forEach(id=>$(id).addEventListener("input",()=>{clearTimeout(t);t=setTimeout(update,600)}));
+$("grade").addEventListener("change",()=>{if(res){render();save()}});
+$("classes").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const c=b.dataset.c;picked.has(c)?picked.delete(c):picked.add(c);b.setAttribute("aria-pressed",picked.has(c));update()});
+document.querySelector(".presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b)load(D.samples[+b.dataset.p])});
+$("clear").addEventListener("click",()=>load({clubs:"",proj:"",cls:[],grade:"9",hate:""}));
+["cat","growth","aif"].forEach(id=>$(id).addEventListener("change",()=>{limit=10;renderJobs()}));
+$("q").addEventListener("input",()=>{limit=10;renderJobs()});
+$("more").addEventListener("click",()=>{limit+=15;renderJobs()});
+const pick=el=>{if(el.closest("a"))return;const j=el.closest(".job");if(!j)return;const n=+j.dataset.n;sel=sel===n?null:n;renderJobs();draw();const f=document.querySelector(`.job[data-n="${n}"]`);f&&f.focus()};
+$("jobs").addEventListener("click",e=>pick(e.target));
+$("jobs").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("job")){e.preventDefault();pick(e.target)}});
+$("copy").addEventListener("click",()=>{if(!res)return;
+  const txt="SKILLS REPORT CARD (grade "+$("grade").value+")\n"+AX.map((a,i)=>`${a[1]}: ${level(res.ax[i])[1]} (${res.ax[i]}/100)`).join("\n")+($("hate").value.trim()?"\n\nAvoiding: "+$("hate").value.trim():"")+"\n\nTop career matches:\n"+res.jobs.slice(0,8).map(j=>`${j.fit} fit  ${j.t}  ${money(j.p)} median, ${j.g??"n/a"}% growth`).join("\n");
+  navigator.clipboard.writeText(txt).then(()=>$("toast").textContent="Copied. Paste it into a doc or email to your counselor.",()=>$("toast").textContent="Copy was blocked by your browser.")});
+
+(async()=>{
+  try{await loadData()}catch(e){status("error","Couldn't load the career data.");return}
+  renderInts();   // career names are known now
+  let saved=null;try{saved=JSON.parse(localStorage.getItem("src-v2"))}catch(e){}
+  load(saved||{clubs:"",proj:"",cls:[],grade:"9",hate:""});
+  loadModel();
+})();
+}
+</script>
+</body>
+</html>

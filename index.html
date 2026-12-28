@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills Report Card</title>
+<meta name="claude:search" content="A free career-exploration website for middle and high school students. A landing page explains the mission, then a short test reads your clubs, projects and classes with an on-device AI model, draws a skills radar chart and matches you to 910 careers using O*NET skills and BLS pay and growth data. Like a career quiz or report card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a student tool, friendly but exact about the data
+   IDEA a school report card printed on pencil-yellow stock, with a career map on the back
+   PICTURE the live Skills Radar, large, with a chosen career's profile traced over it
+   COLOUR pencil yellow band, graphite ink, school-ink blue for the student, coral for the career overlay
+   TYPE Lexend 800 for titles, Lexend for text (a face designed for readers)
+   LAYOUT laptop: title across, inputs left and radar right in the yellow band; phone: title, radar, inputs */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#11131a);--ink:light-dark(#16181d,#eceef4);--mute:light-dark(#5b5f6b,#a4a9b8);--band:light-dark(#ffd23f,#2a2410);--bandink:light-dark(#16181d,#ffe48a);--card:light-dark(#ffffff,#1a1d26);--line:light-dark(#dcdde2,#323644);--blue:light-dark(#2443d6,#8fa2ff);--coral:light-dark(#e8452c,#ff8a73);--soft:light-dark(#f3f4f7,#1f2330);--green:light-dark(#0b7a4b,#5fd39c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.2vw,34px)}
+h3{font-size:19px;line-height:1.2}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-bottom:24px}
+.head p{max-width:56ch;font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:stretch}
+.panel{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}
+label,.lab{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
+label:first-child{margin-top:0}
+textarea,input[type=text],select{width:100%;font:16px/1.4 Lexend,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:84px}
+textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px Lexend,system-ui,sans-serif;min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme=dark] .chip[aria-pressed=true]{color:#11131a}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;font-size:14px;color:var(--mute)}
+.btn{font:500 15px Lexend,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:hover{filter:brightness(1.15)}
+.chartbox{display:flex;flex-direction:column}
+.fig{position:relative;flex:1;min-height:420px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Lexend,system-ui,sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);align-items:center}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.readout{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-bottom:6px}
+.readout b{font-size:clamp(22px,3vw,28px);font-weight:800}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+table{border-collapse:collapse;width:100%}
+th{font-weight:500;color:var(--mute);font-size:14px;text-align:left;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.card{border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.cardhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding:14px 16px;background:var(--soft);border-bottom:2px solid var(--ink)}
+.lvl{display:inline-block;font-weight:700;font-size:14px;padding:3px 10px;border-radius:6px;white-space:nowrap}
+.l4{background:var(--blue);color:var(--bg)}.l3{background:color-mix(in srgb,var(--blue) 55%,var(--bg));color:var(--ink)}.l2{background:color-mix(in srgb,var(--blue) 25%,var(--bg));color:var(--ink)}.l1{background:var(--soft);color:var(--ink)}.l0{background:transparent;color:var(--mute);border:1px dashed var(--line)}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:5px;transition:width .5s ease}
+.ev{font-size:14px;color:var(--mute)}
+.ev em{font-style:normal;color:var(--ink);background:color-mix(in srgb,var(--band) 60%,transparent);padding:0 4px;border-radius:4px}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:20px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters select{width:auto;min-height:44px}
+.jobs{display:grid;gap:10px}
+.job{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.job:hover{border-color:var(--ink)}
+.job[aria-pressed=true]{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral) inset}
+.pct{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.pct small{font-size:14px;font-weight:500}
+.facts{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}
+.facts span{white-space:nowrap}
+.up{color:var(--green);font-weight:500}
+.down{color:var(--coral);font-weight:500}
+.tag{font-size:13px;font-weight:500;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.detail{grid-column:2/-1;font-size:15px;display:none;border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.job[aria-pressed=true] .detail{display:grid;gap:6px}
+.surprise{background:var(--soft)}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sp{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.sp .why{font-size:15px}
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.how ol{margin:0;padding-left:20px;display:grid;gap:8px}
+footer{border-top:2px solid var(--ink)}
+.toast{font-size:14px;color:var(--green);min-height:20px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.chartbox{order:-1}.cards3{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:340px}.job{grid-template-columns:56px minmax(0,1fr)}.job .tag{display:none}.detail{grid-column:1/-1}.pct{font-size:22px}.row2{grid-template-columns:minmax(0,1fr)}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;gap:6px;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:0}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.ai{display:flex;gap:10px;align-items:center;font-size:14px;padding:10px 12px;border-radius:10px;background:var(--soft);margin-bottom:14px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.ai[data-s=ready] .dot{background:var(--green)}.ai[data-s=loading] .dot{background:var(--band);animation:pulse 1s infinite alternate}.ai[data-s=error] .dot{background:var(--coral)}
+.ai[data-s=thinking] .dot{background:var(--blue);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{opacity:.3}}
+.prog{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--blue);width:0}
+.busy{opacity:.55;transition:opacity .2s}
+.search{min-width:180px;width:auto;min-height:44px}
+.deep{border:1.5px solid var(--blue);border-radius:10px;padding:12px;margin-bottom:14px;display:grid;gap:8px}
+.deep .btn{background:var(--blue);border-color:var(--blue);color:#fff;justify-self:start}
+.tog{display:flex;gap:10px;align-items:center;margin:0;cursor:pointer;font-size:16px}.tog input{width:20px;height:20px;min-height:0;accent-color:var(--blue)}
+.qs{display:grid;gap:8px}.qs label{margin:0}
+.reason{display:block;color:var(--ink);font-size:14px;margin-top:4px}
+.by{font-size:13px;font-weight:500;color:var(--blue)}
+@media(prefers-reduced-motion:reduce){.dot{animation:none!important}}
+/* ---- landing page ---- */
+html{scroll-behavior:smooth}
+.nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);background:var(--hero);color:#fff;border-bottom:1px solid rgb(255 255 255/.15)}
+.nav b{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.nav a{color:#fff;font-weight:500;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1.5px solid rgb(255 255 255/.5)}
+.nav a:hover{background:rgb(255 255 255/.12)}
+:root{--hero:light-dark(#2443d6,#17267a)}
+.hero{background:var(--hero);color:#fff;min-height:calc(100svh - 65px);display:grid;align-items:center}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:40px;align-items:center;width:100%}
+.big{font-size:clamp(44px,7.4vw,96px);line-height:.98;letter-spacing:-.035em}
+.big span{display:block}
+.lede{font-size:clamp(17px,1.6vw,21px);max-width:44ch;margin-top:24px;color:rgb(255 255 255/.88)}
+.go{display:inline-flex;align-items:center;gap:10px;font:700 18px Lexend,system-ui,sans-serif;min-height:56px;padding:0 28px;border-radius:12px;background:var(--band);color:#16181d;text-decoration:none;border:0;cursor:pointer}
+.go:hover{filter:brightness(1.06)}.go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hero .go{margin-top:32px}
+.drop{animation:drop .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-36px)}}
+.rise{animation:rise 1s .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotate(2deg)}}
+.mock{background:#fff;color:#16181d;border-radius:14px;box-shadow:0 30px 60px -20px rgb(0 0 30/.55);transform:rotate(-2.5deg);overflow:hidden;max-width:470px;justify-self:center;width:100%}
+.mock .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:14px 18px;background:#ffd23f;border-bottom:2px solid #16181d}
+.mock .mh b{font-size:18px;font-weight:800}
+.mock .mr{display:grid;grid-template-columns:minmax(0,9em) auto minmax(0,1fr);gap:10px;align-items:center;padding:9px 18px;border-bottom:1px solid #dcdde2;font-size:14px}
+.mock .mr:last-child{border:0}
+.mock .lvl{font-size:12px;padding:2px 8px}
+.mock .m4{background:#2443d6;color:#fff}.mock .m3{background:#9aa8ee}.mock .m2{background:#d3d9f7}
+.mock .bar{min-width:40px}.mock .bar i{background:#2443d6}
+.mock .note{padding:8px 18px 12px;font-size:13px;color:#5b5f6b}
+.mission .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 64px}
+.mission h2{font-size:clamp(30px,4vw,48px)}
+.mission .copy{display:grid;gap:16px;font-size:17px;max-width:62ch}
+.facts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px;grid-column:1/-1;border-top:2px solid var(--ink);padding-top:24px}
+.facts3 b{display:block;font-size:clamp(32px,4.4vw,52px);font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--blue)}
+.facts3 span{display:block;margin-top:8px;font-size:15px;color:var(--mute)}
+.cta{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:40px;padding:28px;border-radius:16px;background:var(--band);color:#16181d}
+.cta h3{font-size:clamp(22px,2.6vw,30px)}
+.cta p{color:#3b3e47}
+.cta .go{background:#16181d;color:#fff;margin-left:auto}
+@media(max-width:860px){.hero .wrap,.mission .wrap{grid-template-columns:minmax(0,1fr)}.hero{min-height:0}.mock{max-width:420px}.cta .go{margin-left:0}}
+@media(max-width:600px){.facts3{grid-template-columns:minmax(0,1fr)}.mock .mr{grid-template-columns:minmax(0,8em) auto minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.drop,.rise{animation:none}}
+
+/* ---- page transition ---- */
+.wipe{position:fixed;inset:0;z-index:50;background:var(--band);color:#16181d;display:grid;place-items:center;text-align:center;padding:24px}
+.wipe[hidden]{display:none}
+.wbox{display:grid;gap:20px;justify-items:center}
+.wradar{width:min(62vw,340px);height:auto;overflow:visible}
+.wshape{fill:rgb(255 255 255/.65);stroke:#2443d6;stroke-width:4;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.wt{font-size:clamp(30px,5vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.wipe.in{animation:wipein .6s cubic-bezier(.7,0,.3,1) both}
+.wipe.in .wshape{animation:draw 1s .35s ease-out forwards,fillin .4s .35s both}
+.wipe.in circle{animation:pop .35s both}
+.wipe.in .wt{animation:drop .6s .5s cubic-bezier(.2,.7,.2,1) both}
+.wipe.out{animation:wipeout .75s .15s cubic-bezier(.7,0,.3,1) both}
+.wipe.out .wshape{stroke-dashoffset:0}
+@keyframes wipein{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+@keyframes wipeout{from{clip-path:inset(0)}to{clip-path:inset(0 0 100% 0)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fillin{from{fill-opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(0)}}
+.wradar circle{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){.wipe{display:none!important}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Site"><b>Skills Report Card</b><a href="test.html">Take the test</a></nav>
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1 class="big"><span class="drop">You're already</span><span class="drop" style="animation-delay:.18s">building skills</span><span class="drop" style="animation-delay:.36s">employers want.</span></h1>
+      <p class="lede drop" style="animation-delay:.6s">Robotics, babysitting, sketching, a part-time job: everything you do teaches something. Find out what it is, and where it can take you.</p>
+      <a class="go drop" style="animation-delay:.8s" href="test.html">Take the test <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="mock rise" aria-label="Example report card">
+      <div class="mh"><b>Skills Report Card</b><span class="small">Sample student</span></div>
+      <div id="mockrows"></div>
+      <p class="note">Each skill is backed by something the student actually wrote.</p>
+    </div>
+  </div>
+</header>
+<section class="band mission" id="mission">
+  <div class="wrap">
+    <h2>Why we built this</h2>
+    <div class="copy">
+      <p>Most students can name their clubs, sports and hobbies, but not the skills those activities build, or which careers need them. The information exists: the U.S. Department of Labor rates the skills every job uses and projects which jobs are growing. It's just written for adults and spread across spreadsheets.</p>
+      <p>Skills Report Card translates what you already do into the language employers use. Then it points you to real next steps: high-growth careers, community college certificates and programs you can join now.</p>
+      <p>It's free, and it never assumes. A skill only shows up when something you wrote backs it up, and the AI runs on your own device, so nothing you type is sent anywhere.</p>
+    </div>
+    <div class="facts3">
+      <div><b>910</b><span>careers with pay, growth and the skills each one uses</span></div>
+      <div><b>35</b><span>workplace skills from O*NET, grouped into 9 areas</span></div>
+      <div><b>2025–35</b><span>job growth projections from the Bureau of Labor Statistics</span></div>
+    </div>
+    <div class="cta">
+      <div><h3>Ready to see your skills?</h3><p>About 3 minutes. No account, no email.</p></div>
+      <a class="go" href="test.html">Take the test <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+<footer class="band"><div class="wrap small mute">Skills Report Card · career exploration for grades 6 to 12. Data: O*NET 30 (U.S. Department of Labor) and BLS Employment Projections 2025–35.</div></footer>
+<div class="wipe" id="wipe" hidden aria-hidden="true"><div class="wbox">
+  <svg viewBox="0 0 340 340" class="wradar"><polygon points="170.0,120.5 201.8,132.1 218.7,161.4 212.9,194.8 186.9,216.5 153.1,216.5 127.1,194.8 121.3,161.4 138.2,132.1" fill="none" stroke="#16181d" stroke-opacity=".18"/><polygon points="170.0,71.0 233.6,94.2 267.5,152.8 255.7,219.5 203.9,263.0 136.1,263.0 84.3,219.5 72.5,152.8 106.4,94.2" fill="none" stroke="#16181d" stroke-opacity=".18"/><polygon points="170.0,20.0 266.4,55.1 317.7,144.0 299.9,245.0 221.3,311.0 118.7,311.0 40.1,245.0 22.3,144.0 73.6,55.1" fill="none" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="170.0" y2="20.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="266.4" y2="55.1" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="317.7" y2="144.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="299.9" y2="245.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="221.3" y2="311.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="118.7" y2="311.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="40.1" y2="245.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="22.3" y2="144.0" stroke="#16181d" stroke-opacity=".18"/><line x1="170" y1="170" x2="73.6" y2="55.1" stroke="#16181d" stroke-opacity=".18"/><polygon class="wshape" pathLength="1" points="170.0,32.0 237.5,89.6 251.2,155.7 293.4,241.2 201.8,257.4 146.9,233.4 105.0,207.5 59.2,150.5 131.4,124.0"/><circle cx="170.0" cy="32.0" r="6" fill="#2443d6" style="animation-delay:0.35s"/><circle cx="237.5" cy="89.6" r="6" fill="#2443d6" style="animation-delay:0.42s"/><circle cx="251.2" cy="155.7" r="6" fill="#2443d6" style="animation-delay:0.49s"/><circle cx="293.4" cy="241.2" r="6" fill="#2443d6" style="animation-delay:0.56s"/><circle cx="201.8" cy="257.4" r="6" fill="#2443d6" style="animation-delay:0.63s"/><circle cx="146.9" cy="233.4" r="6" fill="#2443d6" style="animation-delay:0.70s"/><circle cx="105.0" cy="207.5" r="6" fill="#2443d6" style="animation-delay:0.77s"/><circle cx="59.2" cy="150.5" r="6" fill="#2443d6" style="animation-delay:0.84s"/><circle cx="131.4" cy="124.0" r="6" fill="#2443d6" style="animation-delay:0.91s"/></svg>
+  <p class="wt">Let's find your skills.</p></div></div>
+<script>
+{const $=id=>document.getElementById(id);
+$("mockrows").innerHTML=[["Technology & code",4,"Strong",92],["Problem solving",4,"Strong",84],["Mathematics",3,"Solid",70],["Leadership",3,"Solid",66],["Hands-on work",2,"Typical",52]]
+  .map(r=>`<div class="mr"><b>${r[0]}</b><span class="lvl m${r[1]}">${r[2]}</span><div class="bar"><i style="width:${r[3]}%"></i></div></div>`).join("");
+// "Take the test": the yellow page sweeps up and a skills radar draws itself, then the test page opens
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll('a[href="test.html"]').forEach(a=>a.addEventListener("click",e=>{
+  try{sessionStorage.setItem("src-wipe","1")}catch(err){}
+  if(calm||e.metaKey||e.ctrlKey||e.shiftKey)return;
+  e.preventDefault();const w=$("wipe");w.hidden=false;w.className="wipe in";
+  setTimeout(()=>location.href=a.href,1700)}));
+// coming back with the Back button: hide the overlay again
+addEventListener("pageshow",()=>{$("wipe").hidden=true;$("wipe").className="wipe"});}
+</script>
+</body>
+</html>
